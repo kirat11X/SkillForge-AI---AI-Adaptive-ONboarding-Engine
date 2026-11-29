@@ -80,6 +80,8 @@ function getAnalysisKey(data) {
   return String(raw)
 }
 
+const VISIBLE_DEMO_SNAPSHOTS = DEMO_SNAPSHOTS.filter((snap) => snap.id !== 'student-explorer')
+
 function getInitialDemoId() {
   if (typeof window === 'undefined') return null
   const param = new URLSearchParams(window.location.search).get('demo')
@@ -208,7 +210,7 @@ function ResumeAnalyzerPage() {
           </p>
         </div>
         <div className="demo-preset-row">
-          {DEMO_SNAPSHOTS.map((snap) => (
+          {VISIBLE_DEMO_SNAPSHOTS.map((snap) => (
             <button
               key={snap.id}
               type="button"
@@ -219,6 +221,14 @@ function ResumeAnalyzerPage() {
               <span>{snap.subtitle}</span>
             </button>
           ))}
+          <button
+            type="button"
+            className={`demo-preset-btn ${!activeDemoId ? 'active' : ''}`}
+            onClick={exitDemoMode}
+          >
+            <strong>Upload Your Own Resume</strong>
+            <span>Analyze your PDF/DOCX resume or quick student profile</span>
+          </button>
         </div>
       </section>
 
@@ -237,15 +247,12 @@ function ResumeAnalyzerPage() {
               onChange={(e) => loadDemoSnapshot(e.target.value)}
               className="demo-select"
             >
-              {DEMO_SNAPSHOTS.map((snap) => (
+              {VISIBLE_DEMO_SNAPSHOTS.map((snap) => (
                 <option key={snap.id} value={snap.id}>
                   {snap.label}
                 </option>
               ))}
             </select>
-            <button type="button" className="secondary-btn demo-upload-btn" onClick={exitDemoMode}>
-              Upload Your Own Resume
-            </button>
           </div>
         </div>
       )}

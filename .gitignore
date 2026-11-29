@@ -12,3 +12,10 @@ Website/frontend/dist/
 .env.*
 !.env.example
 Website/backend/uploads/*
+
+# Intermediate video build artifacts (keep demo/skillforgeAI.mp4 & .srt)
+demo/audio/
+demo/cards/
+demo/clips/
+demo/raw_video/
+demo/preview_*.png
