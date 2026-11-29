@@ -1,0 +1,99 @@
+1
+00:00:00,000 --> 00:00:03,741
+Meet SkillForge AI — an explainable career development and adaptive
+
+2
+00:00:03,741 --> 00:00:07,593
+onboarding engine built for the UnsaidTalks challenge, turning career
+
+3
+00:00:07,593 --> 00:00:10,776
+confusion into a structured, transparent upskilling path.
+
+4
+00:00:11,276 --> 00:00:15,074
+SkillForge AI supports both resume-based analysis and a Quick Student
+
+5
+00:00:15,074 --> 00:00:18,928
+Profile tab for learners without a resume. Here, we upload a candidate
+
+6
+00:00:18,928 --> 00:00:22,781
+resume, paste a Machine Learning Engineer job description, and run the
+
+7
+00:00:22,781 --> 00:00:25,148
+eight-module pipeline in under two seconds.
+
+8
+00:00:25,648 --> 00:00:29,878
+The dashboard immediately surfaces an executive career diagnosis, top
+
+9
+00:00:29,878 --> 00:00:34,414
+O*NET-aligned role matches, and verified implied prerequisites. Candidates
+
+10
+00:00:34,414 --> 00:00:38,828
+can even uncheck an inferred prerequisite and click Recalculate for live
+
+11
+00:00:38,828 --> 00:00:40,360
+deterministic re-scoring.
+
+12
+00:00:40,860 --> 00:00:44,843
+Scrolling to the editorial skill tables, clicking any skill opens the
+
+13
+00:00:44,843 --> 00:00:49,114
+Skill Inspector Drawer, revealing direct versus adjusted gap scores, exact
+
+14
+00:00:49,114 --> 00:00:52,404
+resume evidence snippets, and curated learning resources.
+
+15
+00:00:52,904 --> 00:00:57,094
+Users can switch between Target JD and Top Role tracks, then drag the
+
+16
+00:00:57,094 --> 00:01:01,344
+Study Budget slider from forty to eighty hours to trigger a live SciPy
+
+17
+00:01:01,344 --> 00:01:05,594
+HiGHS MILP re-optimization in milliseconds, paired with an interactive
+
+18
+00:01:05,594 --> 00:01:07,112
+layered prerequisite DAG.
+
+19
+00:01:07,612 --> 00:01:11,770
+Below the graph, SkillForge generates a week-by-week schedule, practical
+
+20
+00:01:11,770 --> 00:01:15,408
+portfolio projects that update the persistent progress tracker,
+
+21
+00:01:15,408 --> 00:01:19,335
+gap-targeted interview prep questions, and a full How We Scored This
+
+22
+00:01:19,335 --> 00:01:20,548
+explainability trace.
+
+23
+00:01:21,048 --> 00:01:26,661
+Powered by dual keyword and MiniLM embeddings, NetworkX DAGs, SciPy MILP,
+
+24
+00:01:26,661 --> 00:01:32,197
+FastAPI, and React 19, SkillForge AI is ready locally, in Docker, and on
+
+25
+00:01:32,197 --> 00:01:33,504
+Vercel Demo Mode.
