@@ -31,8 +31,13 @@ SkillForge AI is an explainable career development and onboarding engine that co
 | **Document Parsing** | `pypdf` + `pdfplumber` + `python-docx` | MIT/BSD parsing with `iter_inner_content()`, DrawingML text boxes, and Zip-Slip/ZIP-bomb guards |
 | **Web Stack** | `FastAPI`, `React 19`, `Vite`, `@xyflow/react`, `elkjs` | Interactive layered DAG, offline Vercel Demo Mode, and REST API |
 
-## Quick Setup (Local, Docker Compose & Vercel Demo)
+## Quick Setup (Local, Docker, GHCR & Vercel Demo)
 
+- **Pre-built Container (GitHub Container Registry):**
+  ```bash
+  docker pull ghcr.io/kirat11x/skillforge-ai---ai-adaptive-onboarding-engine:latest
+  docker run -p 8080:8080 -e PORT=8080 ghcr.io/kirat11x/skillforge-ai---ai-adaptive-onboarding-engine:latest
+  ```
 - **Local Dev:**
   ```bash
   .venv/bin/python run_system.py   # Backend http://127.0.0.1:8000 | Frontend http://127.0.0.1:5173
