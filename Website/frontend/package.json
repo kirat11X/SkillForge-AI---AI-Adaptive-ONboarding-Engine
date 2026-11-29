@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@xyflow/react": "^13.0.3",
+    "elkjs": "^0.12.2",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
   },
