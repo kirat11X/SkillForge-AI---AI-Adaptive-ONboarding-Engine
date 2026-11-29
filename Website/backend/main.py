@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .routes.analyze import router as analyze_router
+from .routes.profile import router as profile_router
 from .routes.reoptimize import router as reoptimize_router
 from .services.pipeline_service import warm_up_pipeline
 
@@ -111,6 +112,7 @@ async def security_headers_and_request_logging(request: Request, call_next):
 
 
 app.include_router(analyze_router)
+app.include_router(profile_router)
 app.include_router(reoptimize_router)
 
 

@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List, Set
 
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -28,6 +29,115 @@ LEVEL_BASE_FACTORS = {
     3: 0.72,
 }
 MIN_LEVEL_NORMALIZATION_FACTOR = 0.65
+
+SOFT_SKILL_NAMES: Set[str] = {
+    "curiosity",
+    "organization",
+    "attention to detail",
+    "problem solving",
+    "adaptability",
+    "communication",
+    "leadership",
+    "teamwork",
+    "collaboration",
+    "strategy",
+    "branding",
+    "management",
+    "logistics",
+}
+
+_CORPORATE_ORG_RE = re.compile(
+    r"\b(?:global|our|the|an|a|this|that|your|their|its|each|every|any|"
+    r"community|student|non-?profit|large|small|entire|whole|parent|host|"
+    r"partner|client|external|internal|matrix|research|financial|leading|"
+    r"public|private|cross-functional|international|modern|growing)\s+organization(?:s|'s|’s)?\b"
+    r"|\borganization(?:'s|’s)?\s+(?:of|that|which|to|for|in|across|with)\b",
+    re.I,
+)
+_SKILL_ORG_RE = re.compile(
+    r"\b(?:organization\s+skills?|organizational\s+skills?|strong\s+organization|planning\s+and\s+organization|time\s+management\s+and\s+organization)\b",
+    re.I,
+)
+_OR_CLAUSE_PATTERNS = (
+    re.compile(r"(?:at\s+least\s+one|one\s+or\s+more|either)[^.;:]*?(?:such\s+as|like|including|of|:)?\s*([^.;]+)", re.I),
+    re.compile(r"(?:such\s+as|e\.g\.,?)\s+([^.;]+)", re.I),
+    re.compile(r"([a-z0-9+#.\s-]+(?:\s*,\s*[a-z0-9+#.\s-]+)*(?:\s*,?\s*or\s+|\s*/\s*)[a-z0-9+#.\s-]+)", re.I),
+)
+
+
+def _skill_in_text(skill: str, text: str) -> bool:
+    escaped = re.escape(skill.strip().lower())
+    return bool(re.search(rf"(?<![\w+#.-]){escaped}(?![\w+#.-])", text.lower()))
+
+
+def _is_false_positive_jd_skill(skill_name: str, second_item: Any) -> bool:
+    norm = str(skill_name or "").strip().lower()
+    phrase = ""
+    if isinstance(second_item, dict):
+        phrase = str(second_item.get("phrase") or second_item.get("jd_phrase") or "").strip().lower()
+    if norm == "teams":
+        return "microsoft teams" not in phrase and "ms teams" not in phrase
+    if norm == "organization":
+        if phrase and _CORPORATE_ORG_RE.search(phrase) and not _SKILL_ORG_RE.search(phrase):
+            return True
+    return False
+
+
+def _apply_or_clause_satisfaction(output: Dict[str, Any]) -> None:
+    phrase_groups: Dict[str, List[str]] = {}
+    for skill_name, entry in output.items():
+        if str(skill_name).startswith("__") or not isinstance(entry, dict):
+            continue
+        phrase = str(entry.get("jd_phrase") or "").strip()
+        if not phrase:
+            continue
+        phrase_groups.setdefault(phrase, []).append(skill_name)
+
+    for phrase, skills_in_phrase in phrase_groups.items():
+        if len(skills_in_phrase) < 2:
+            continue
+        candidate_clauses: List[str] = []
+        for pat in _OR_CLAUSE_PATTERNS:
+            for match in pat.finditer(phrase):
+                clause = match.group(1) if match.lastindex else match.group(0)
+                if clause:
+                    candidate_clauses.append(clause)
+        if not candidate_clauses:
+            continue
+
+        for clause in candidate_clauses:
+            clause_skills = [sk for sk in skills_in_phrase if _skill_in_text(sk, clause)]
+            if len(clause_skills) < 2:
+                continue
+            strong_matches = [
+                sk
+                for sk in clause_skills
+                if (
+                    output[sk].get("status") == "matched"
+                    or (
+                        _as_float(output[sk].get("resume_score"), 0.0) > 0.0
+                        and _as_float(output[sk].get("resume_score"), 0.0)
+                        >= max(3.0, _as_float(output[sk].get("jd_score"), 0.0) * 0.6)
+                    )
+                )
+            ]
+            if not strong_matches:
+                continue
+
+            for sk in clause_skills:
+                if sk in strong_matches:
+                    continue
+                entry = output[sk]
+                if _as_float(entry.get("gap_score"), 0.0) <= 0.0 and entry.get("status") == "matched":
+                    continue
+                entry["direct_gap_score"] = 0.0
+                entry["adjusted_gap_score"] = 0.0
+                entry["raw_gap_score"] = 0.0
+                entry["gap_score"] = 0.0
+                entry["status"] = "matched"
+                entry["optional_alternative"] = True
+                entry["satisfied_by_alternative"] = sorted(strong_matches)
+                entry.update(_classify_gap(0.0))
 
 
 def _normalize_score(weight: float) -> float:
@@ -253,12 +363,19 @@ def build_gap_json(first_data: Dict[str, Any], second_data: Dict[str, Any]) -> D
         second_item = second_data.get(skill_name)
         if isinstance(second_item, dict) and str(second_item.get("taxonomy_category") or "").strip().lower() == "roles":
             continue
-        output[skill_name] = _build_gap_entry(
+        if _is_false_positive_jd_skill(skill_name, second_item):
+            continue
+        entry = _build_gap_entry(
             first_data.get(skill_name),
             second_item,
             candidate_profile,
             jd_profile,
         )
+        if str(skill_name).strip().lower() in SOFT_SKILL_NAMES or str(entry.get("taxonomy_category") or "").strip().lower() == "soft skills":
+            entry["category"] = "soft_skill"
+        output[skill_name] = entry
+
+    _apply_or_clause_satisfaction(output)
 
     output["__meta__"] = {
         "candidate_level_profile": candidate_profile,

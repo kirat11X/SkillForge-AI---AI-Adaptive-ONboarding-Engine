@@ -1,14 +1,49 @@
-# SkillForge-AI---AI-Adaptive-ONboarding-Engine
-SkillForge AI is an explainable onboarding engine that converts resumes and job descriptions into personalized, role-specific learning paths. Using hybrid skill extraction, gap analysis, and dependency-aware graphs, it delivers adaptive roadmaps with full transparency and structured outputs.
+# SkillForge AI — AI-Powered Career Development & Adaptive Onboarding Engine
+SkillForge AI is an explainable career development and onboarding engine that converts resumes, job descriptions, and student profiles into personalized, role-specific learning paths. Using hybrid skill extraction, gap analysis, dependency-aware graphs, and an exact Precedence-Constrained Knapsack (PCKP) time-budget solver, it delivers adaptive roadmaps with full transparency and structured outputs.
 
-> From resume parsing to career pathway generation — fully explainable, modular, and adaptive.
+> From resume parsing or quick student onboarding to career pathway generation, weekly schedules, portfolio projects, and interview prep — fully explainable, modular, and adaptive.
 
+## Submission Links (UnsaidTalks Hackathon)
+- **Live Interactive Demo (Vercel):** `https://<your-vercel-app>.vercel.app?demo=kritansh-ubs-gto`
+- **Mandatory Working Demo Video (Google Drive):** [Watch Working Demo Video on Google Drive](<PASTE_GOOGLE_DRIVE_LINK_HERE>)
+- **PPT link:** https://drive.google.com/file/d/1EpCydUbrOXY94vLyuazLnlp55W1p6VX5/view?usp=sharing
+- **Video Explanation link:** https://drive.google.com/file/d/1LikGb5ScjNkGVfHYdX5TaH6OF_BJviT4/view?usp=drivesdk
 
-## PPT link
-https://drive.google.com/file/d/1EpCydUbrOXY94vLyuazLnlp55W1p6VX5/view?usp=sharing
+## Problem Statement Coverage Matrix
 
-## Video Explanation link
-https://drive.google.com/file/d/1LikGb5ScjNkGVfHYdX5TaH6OF_BJviT4/view?usp=drivesdk
+| Deliverable | Implementation in SkillForge AI |
+| --- | --- |
+| **1. User Onboarding** | Resume upload (`.pdf`/`.docx`) + JD paste/upload (`POST /analyze`) **and** **Quick Student Profile** tab (`POST /analyze-profile` for students without a resume) |
+| **2. Career Exploration** | 57+ O*NET-aligned roles (`profession_mapping_engine_dataset_v7.json`), Top 3 role cards, and interactive **Track Switcher** |
+| **3. Skill Assessment** | Hybrid Keyword + Semantic extraction, calendar-union FTE experience estimation, and **Skill Inspector Drawer** verification |
+| **4. AI Skill Gap Analysis** | Deterministic Module 4 (`direct_gap_score` & `adjusted_gap_score`) + Module 8 explainability traces |
+| **5. Personalised Roadmap & Weekly Timeline** | Interactive `@xyflow/react` + `elkjs` layered DAG, exact **PCKP MILP** time-budget solver (`POST /reoptimize`), and **Week-by-Week Schedule Table** |
+| **6. Practical Project Recommendations** | Curated 36-project **Portfolio Project Recommender** (`module7/projects.json`, `module7/project_recommender.py`) matched to gap skills and target role |
+| **7. Persistent Progress Tracking** | `localStorage`-backed **Progress Tracker Bar** (% complete, completed skills & projects, hours remaining, checklist state) |
+| **8. Interview & Opportunity Prep** | **Gap-Targeted Interview Prep Panel** (practice questions, difficulty tags, answer tips, and prep checklist) |
+
+## AI Models, Algorithms & Third-Party Tools Disclosure
+
+| Component | Model / Algorithm / Library | Role & Transparency |
+| --- | --- | --- |
+| **Semantic Skill Matching** | `sentence-transformers/all-MiniLM-L6-v2` (PyTorch CPU) + `.npz` cache | Local 384-d embeddings over canonical 1,575-skill taxonomy |
+| **Dependency Graph & Scheduling** | `NetworkX` DAG + `scipy.optimize.milp` (HiGHS PCKP solver) | Deterministic topological phasing and exact study-budget optimization |
+| **Executive Advisor (Local-First)** | Deterministic Heuristic Engine (default `AI_ADVISOR_PROVIDER=local`) | Zero external calls by default; optional `google-genai` (`gemini-3.5-flash-lite`) with **EU AI Act Art. 50** provenance & strict PII isolation |
+| **Document Parsing** | `pypdf` + `pdfplumber` + `python-docx` | MIT/BSD parsing with `iter_inner_content()`, DrawingML text boxes, and Zip-Slip/ZIP-bomb guards |
+| **Web Stack** | `FastAPI`, `React 19`, `Vite`, `@xyflow/react`, `elkjs` | Interactive layered DAG, offline Vercel Demo Mode, and REST API |
+
+## Quick Setup (Local, Docker Compose & Vercel Demo)
+
+- **Local Dev:**
+  ```bash
+  .venv/bin/python run_system.py   # Backend http://127.0.0.1:8000 | Frontend http://127.0.0.1:5173
+  ```
+- **Docker Compose:**
+  ```bash
+  docker compose up --build        # Full stack at http://localhost:8080
+  ```
+- **Vercel Static Demo Deploy:**
+  Import `Website/frontend` in Vercel (`npm run build` → `dist/`). Pre-computed real pipeline snapshots (`src/data/demoSnapshots.js`) + client-side PCKP fallback work with zero backend required, or set `VITE_API_URL` to a Cloud Run (`Dockerfile.cloudrun`) backend.
 
 ## Problem
 Traditional onboarding is static: the same learning track is assigned to everyone, which wastes time for strong candidates and overwhelms beginners.

@@ -484,3 +484,48 @@ def test_live_analyze_excluded_prerequisites_and_enriched_resource_urls() -> Non
     assert d2["overview"]["inferPrerequisites"] is False
     assert d2["verifiedPrerequisites"] == []
     assert d2["aiAdvisorSummary"]["summary"]["prerequisites_acknowledged"] == ""
+
+
+def test_live_ubs_gto_style_jd_filters_noise_and_placeholders() -> None:
+    from fastapi.testclient import TestClient
+
+    client = TestClient(app)
+    resume_pdf = (REPO_ROOT / "pipeline" / "main_Resume-2.pdf").read_bytes()
+    jd_text = (
+        "Job Title: 2027 Graduate Talent Program - Group Technology Office\n"
+        "Collaborate with cross-functional teams in a global organization.\n"
+        "Proficient in at least one programming language such as Java, C++, Python.\n"
+        "Contribute to automation, process improvement, and reporting.\n"
+        "Looking for someone who is curious with strong communication skills.\n"
+    )
+    resp = client.post(
+        "/analyze",
+        files={"file": ("main_Resume-2.pdf", resume_pdf, "application/pdf")},
+        data={"job_description_text": jd_text, "infer_prerequisites": "true"},
+    )
+    assert resp.status_code == 200
+    payload = resp.json()
+
+    # (a) resumeHard is populated
+    assert len(payload["skills"]["resumeHard"]) > 0
+
+    # (b) & (c) no 'c', 'teams', 'organization', 'curiosity' in Hard Skill Gaps
+    hard_gap_names = {item["name"] for item in payload["skills"]["hard"]}
+    assert "c" not in hard_gap_names
+    assert "teams" not in hard_gap_names
+    assert "organization" not in hard_gap_names
+    assert "curiosity" not in hard_gap_names
+
+    # (g) no raw "Not_qualified" or "<Skill> Essentials" placeholders
+    bottom_line = payload["aiAdvisorSummary"]["summary"]["bottom_line"]
+    assert "Not_qualified" not in bottom_line
+    assert "target role of Target Role" not in bottom_line
+    for item in payload["insights"]["roadmap"]:
+        for title in item.get("resources", []):
+            assert not title.endswith(" Essentials")
+            assert not title.endswith(" Guide")
+
+    # (f) Target JD DAG contains no disconnected unrelated known skills (e.g. react/node.js)
+    jd_nodes = {n["id"].lower() for n in payload["insights"]["jdRoadmapGraph"]["nodes"]}
+    assert "react" not in jd_nodes
+    assert "node.js" not in jd_nodes

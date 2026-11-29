@@ -1,0 +1,618 @@
+{
+  "version": "1.0.0",
+  "description": "Curated portfolio projects across 8 technical domains and 3 difficulty levels for SkillForge AI.",
+  "projects": [
+    {
+      "id": "proj-ai-01",
+      "title": "Sentiment & Topic Classifier API",
+      "domain": "AI/ML",
+      "difficulty": "Beginner",
+      "estimatedHours": 16,
+      "targetRoles": ["AI Engineer", "ML Engineer", "NLP Engineer", "Data Scientist"],
+      "requiredSkills": ["python", "scikit-learn", "nlp", "fastapi", "rest api"],
+      "summary": "Build and serve a text classification pipeline that predicts sentiment and topic tags from product reviews via a documented REST API.",
+      "deliverables": [
+        "Trained TF-IDF + logistic regression baseline with F1 evaluation script",
+        "FastAPI inference endpoint with Pydantic input validation",
+        "Unit tests for preprocessing and API responses",
+        "README with confusion matrix and sample curl requests"
+      ],
+      "portfolioImpact": "Demonstrates end-to-end ability to take an NLP model from notebook training to a clean, testable HTTP service."
+    },
+    {
+      "id": "proj-ai-02",
+      "title": "Image Defect & Digit Classifier with PyTorch CNNs",
+      "domain": "AI/ML",
+      "difficulty": "Beginner",
+      "estimatedHours": 20,
+      "targetRoles": ["Computer Vision Engineer", "AI Engineer", "ML Engineer"],
+      "requiredSkills": ["python", "pytorch", "deep learning", "computer vision", "numpy"],
+      "summary": "Train a convolutional neural network in PyTorch with data augmentation, learning rate scheduling, and an interactive prediction script.",
+      "deliverables": [
+        "Modular PyTorch Dataset, DataLoader, and CNN training script",
+        "Validation accuracy & loss curves exported to PNG",
+        "CLI / batch inference script outputting top-k class probabilities",
+        "Error analysis notebook inspecting misclassified samples"
+      ],
+      "portfolioImpact": "Shows practical mastery of PyTorch tensor workflows, model evaluation, and computer vision fundamentals."
+    },
+    {
+      "id": "proj-ai-03",
+      "title": "Domain-Specific RAG Knowledge Assistant",
+      "domain": "AI/ML",
+      "difficulty": "Intermediate",
+      "estimatedHours": 28,
+      "targetRoles": ["AI Engineer", "NLP Engineer", "ML Engineer"],
+      "requiredSkills": ["python", "llms", "rag", "embeddings", "fastapi", "prompt engineering"],
+      "summary": "Create a retrieval-augmented generation assistant that chunks technical PDFs, indexes dense embeddings, and answers questions with inline citations.",
+      "deliverables": [
+        "Document chunking and embedding ingestion pipeline",
+        "Hybrid semantic + keyword retriever with citation tracking",
+        "FastAPI backend with streaming or structured JSON responses",
+        "Automated retrieval recall & answer faithfulness evaluation suite"
+      ],
+      "portfolioImpact": "Directly mirrors production GenAI engineering workflows that employers test for AI Engineer roles."
+    },
+    {
+      "id": "proj-ai-04",
+      "title": "End-to-End ML Training & Drift Monitoring Pipeline",
+      "domain": "AI/ML",
+      "difficulty": "Intermediate",
+      "estimatedHours": 32,
+      "targetRoles": ["ML Engineer", "MLOps Engineer", "AI Engineer"],
+      "requiredSkills": ["python", "machine learning", "mlops", "docker", "model deployment", "ci/cd"],
+      "summary": "Containerize a reproducible ML training and serving workflow with experiment tracking, automated model validation gates, and data drift alerts.",
+      "deliverables": [
+        "Reproducible training pipeline with config-driven hyperparameters",
+        "Dockerized model serving container with health checks",
+        "GitHub Actions CI workflow running data & model regression checks",
+        "Drift monitoring report comparing reference vs. incoming feature distributions"
+      ],
+      "portfolioImpact": "Proves you can ship reliable, maintainable ML systems beyond Jupyter notebooks."
+    },
+    {
+      "id": "proj-ai-05",
+      "title": "Fine-Tuned Transformer & Evaluation Harness",
+      "domain": "AI/ML",
+      "difficulty": "Advanced",
+      "estimatedHours": 45,
+      "targetRoles": ["AI Engineer", "NLP Engineer", "ML Engineer", "Research Scientist"],
+      "requiredSkills": ["python", "transformers", "pytorch", "llms", "evaluation", "deep learning"],
+      "summary": "Parameter-efficiently fine-tune an open-weights transformer on a structured extraction task and benchmark latency, cost, and accuracy against zero-shot baselines.",
+      "deliverables": [
+        "Curated train/val/test dataset with deterministic split script",
+        "LoRA / PEFT fine-tuning pipeline in PyTorch & Hugging Face",
+        "Quantized inference benchmark comparing throughput and memory",
+        "Comprehensive evaluation report with statistical significance tests"
+      ],
+      "portfolioImpact": "Signals senior-level rigor in custom model adaptation, benchmarking, and production trade-offs."
+    },
+    {
+      "id": "proj-ds-01",
+      "title": "Exploratory Sales & Cohort Retention Analytics",
+      "domain": "Data Science",
+      "difficulty": "Beginner",
+      "estimatedHours": 14,
+      "targetRoles": ["Data Analyst", "Data Scientist", "BI Developer"],
+      "requiredSkills": ["python", "pandas", "sql", "data analysis", "data visualization"],
+      "summary": "Analyze a multi-year transactional dataset using SQL and Pandas to uncover customer retention cohorts, seasonality, and revenue drivers.",
+      "deliverables": [
+        "SQL queries for cohort retention, RFM segmentation, and churn",
+        "Cleaned dataset pipeline with automated data quality assertions",
+        "5-chart executive storytelling report with actionable recommendations",
+        "Reproducible Jupyter notebook with clear markdown narrative"
+      ],
+      "portfolioImpact": "Highlights structured analytical thinking and SQL/Pandas fluency for entry-level Data roles."
+    },
+    {
+      "id": "proj-ds-02",
+      "title": "Interactive Business Intelligence KPI Suite",
+      "domain": "Data Science",
+      "difficulty": "Beginner",
+      "estimatedHours": 16,
+      "targetRoles": ["BI Developer", "Data Analyst"],
+      "requiredSkills": ["sql", "power bi", "business intelligence", "dashboarding", "excel"],
+      "summary": "Design a star-schema analytical layer in SQL and build an interactive KPI dashboard tracking funnel conversion, margin, and regional performance.",
+      "deliverables": [
+        "Normalized-to-star-schema SQL transformation scripts",
+        "Interactive multi-page KPI dashboard with drill-down filters",
+        "Metric definitions glossary (KPI dictionary)",
+        "Executive summary slide deck of key business findings"
+      ],
+      "portfolioImpact": "Demonstrates business acumen and self-serve BI design valued by analytics hiring teams."
+    },
+    {
+      "id": "proj-ds-03",
+      "title": "Customer Churn Prediction & A/B Experimentation Engine",
+      "domain": "Data Science",
+      "difficulty": "Intermediate",
+      "estimatedHours": 24,
+      "targetRoles": ["Data Scientist", "Data Analyst", "ML Engineer"],
+      "requiredSkills": ["python", "statistics", "hypothesis testing", "scikit-learn", "probability", "pandas"],
+      "summary": "Combine gradient-boosted churn modeling with a Bayesian/frequentist A/B test analyzer to quantify retention campaign ROI.",
+      "deliverables": [
+        "Feature engineering & calibrated churn classifier with SHAP explanations",
+        "Reusable A/B testing module computing power, p-values, and confidence intervals",
+        "Uplift/ROI simulation comparing targeting thresholds",
+        "Technical blog-style report explaining statistical assumptions"
+      ],
+      "portfolioImpact": "Bridges predictive modeling with causal experimentation—the core skill pair for Data Scientists."
+    },
+    {
+      "id": "proj-ds-04",
+      "title": "Automated ETL & Dimensional Data Warehouse",
+      "domain": "Data Science",
+      "difficulty": "Intermediate",
+      "estimatedHours": 30,
+      "targetRoles": ["Data Engineer", "Data Architect", "BI Developer"],
+      "requiredSkills": ["python", "sql", "etl", "airflow", "data modeling", "spark"],
+      "summary": "Orchestrate an idempotent daily ETL pipeline with Airflow that ingests raw JSON/CSV feeds, validates schemas, and loads a dimensional warehouse.",
+      "deliverables": [
+        "Airflow DAG with retries, backfills, and SLA alerts",
+        "Star-schema DDL and slowly changing dimension (SCD Type 2) SQL",
+        "PySpark / Python transformation jobs with unit tests",
+        "Lineage and data quality check summary"
+      ],
+      "portfolioImpact": "Proves hands-on readiness for Data Engineering pipelines, orchestration, and dimensional modeling."
+    },
+    {
+      "id": "proj-ds-05",
+      "title": "Real-Time Streaming Feature Store & Forecasting System",
+      "domain": "Data Science",
+      "difficulty": "Advanced",
+      "estimatedHours": 42,
+      "targetRoles": ["Data Engineer", "Data Scientist", "ML Engineer"],
+      "requiredSkills": ["python", "spark", "sql", "machine learning", "data engineering", "docker"],
+      "summary": "Build a streaming ingestion and windowed feature-aggregation pipeline feeding a demand forecasting model with sub-minute freshness.",
+      "deliverables": [
+        "Docker Compose local streaming + warehouse environment",
+        "Spark Structured Streaming job computing sliding-window features",
+        "Time-series backtesting harness preventing data leakage",
+        "Architecture decision record (ADR) covering latency vs. consistency"
+      ],
+      "portfolioImpact": "Showcases production data architecture skills across streaming compute, feature stores, and forecasting."
+    },
+    {
+      "id": "proj-fs-01",
+      "title": "Responsive Task & Study Planner Web App",
+      "domain": "Full Stack",
+      "difficulty": "Beginner",
+      "estimatedHours": 18,
+      "targetRoles": ["Frontend Engineer", "Frontend Developer", "Full Stack Developer"],
+      "requiredSkills": ["html", "css", "javascript", "react", "git"],
+      "summary": "Build a responsive React productivity application with local persistence, keyboard shortcuts, category filtering, and clean component architecture.",
+      "deliverables": [
+        "Accessible React UI with responsive mobile and desktop layouts",
+        "State management with custom hooks and localStorage sync",
+        "Component unit tests with Vitest/Jest",
+        "Live deployed demo link and clean Git commit history"
+      ],
+      "portfolioImpact": "Establishes solid frontend fundamentals, clean state design, and shipping discipline."
+    },
+    {
+      "id": "proj-fs-02",
+      "title": "Full-Stack Bookmark & Notes Manager with Auth",
+      "domain": "Full Stack",
+      "difficulty": "Beginner",
+      "estimatedHours": 24,
+      "targetRoles": ["Full Stack Developer", "Backend Engineer", "Software Engineer"],
+      "requiredSkills": ["javascript", "react", "node.js", "sql", "rest api"],
+      "summary": "Create a full-stack web application allowing users to register, save tagged bookmarks, and search notes backed by a relational database.",
+      "deliverables": [
+        "Node.js/Express REST API with JWT authentication and password hashing",
+        "Relational SQL schema with migrations and parameterized queries",
+        "React frontend with protected routes and optimistic UI updates",
+        "API integration tests covering auth and CRUD endpoints"
+      ],
+      "portfolioImpact": "Demonstrates complete client-server-database integration—the baseline expectation for Full Stack roles."
+    },
+    {
+      "id": "proj-fs-03",
+      "title": "Real-Time Collaborative Issue Tracker",
+      "domain": "Full Stack",
+      "difficulty": "Intermediate",
+      "estimatedHours": 32,
+      "targetRoles": ["Full Stack Developer", "Software Engineer", "Product Engineer"],
+      "requiredSkills": ["typescript", "react", "node.js", "postgresql", "docker", "rest api"],
+      "summary": "Develop a Kanban and issue-tracking platform with TypeScript end-to-end, role-based permissions, and live board updates.",
+      "deliverables": [
+        "TypeScript React frontend with drag-and-drop Kanban board",
+        "Node.js + PostgreSQL backend with WebSocket/SSE live updates",
+        "Dockerized local dev stack with seeded demo workspace",
+        "End-to-end Playwright or Cypress smoke test suite"
+      ],
+      "portfolioImpact": "Shows strong TypeScript full-stack craftsmanship, real-time state sync, and containerized delivery."
+    },
+    {
+      "id": "proj-fs-04",
+      "title": "E-Commerce Storefront with Cart, Checkout & Admin API",
+      "domain": "Full Stack",
+      "difficulty": "Intermediate",
+      "estimatedHours": 36,
+      "targetRoles": ["Full Stack Developer", "Product Engineer", "Backend Engineer"],
+      "requiredSkills": ["react", "typescript", "python", "fastapi", "postgresql", "redis"],
+      "summary": "Build a modern storefront with server-side inventory locking, Redis-cached catalog search, and an admin order-management dashboard.",
+      "deliverables": [
+        "FastAPI backend with transactional order checkout and idempotency keys",
+        "Redis caching layer for product catalog and session cart",
+        "TypeScript React storefront + admin analytics view",
+        "Load test report verifying concurrent checkout correctness"
+      ],
+      "portfolioImpact": "Highlights practical backend concurrency handling and caching alongside polished frontend UX."
+    },
+    {
+      "id": "proj-fs-05",
+      "title": "Multi-Tenant SaaS Analytics Portal with RBAC & CI/CD",
+      "domain": "Full Stack",
+      "difficulty": "Advanced",
+      "estimatedHours": 48,
+      "targetRoles": ["Full Stack Developer", "Software Engineer", "Technical Architect"],
+      "requiredSkills": ["typescript", "react", "node.js", "postgresql", "docker", "ci/cd", "kubernetes"],
+      "summary": "Architect a multi-tenant SaaS portal featuring organization-level RBAC, audit logging, background report exports, and automated CI/CD.",
+      "deliverables": [
+        "Row-level tenant isolation and RBAC middleware",
+        "Asynchronous report generation worker with downloadable exports",
+        "Automated CI/CD pipeline with lint, typecheck, tests, and container build",
+        "System architecture diagram and threat model documentation"
+      ],
+      "portfolioImpact": "Demonstrates production SaaS engineering maturity ready for mid-to-senior Full Stack interviews."
+    },
+    {
+      "id": "proj-be-01",
+      "title": "RESTful URL Shortener & Click Analytics Service",
+      "domain": "Backend",
+      "difficulty": "Beginner",
+      "estimatedHours": 16,
+      "targetRoles": ["Backend Engineer", "Software Engineer"],
+      "requiredSkills": ["python", "fastapi", "sql", "rest api", "git"],
+      "summary": "Implement a fast URL shortening service with custom aliases, expiration policies, and aggregated click-analytics endpoints.",
+      "deliverables": [
+        "REST API with OpenAPI docs and input validation",
+        "Indexed SQL schema for redirects and time-bucketed analytics",
+        "Pytest suite covering edge cases and collision handling",
+        "Dockerfile and Makefile for one-command startup"
+      ],
+      "portfolioImpact": "A crisp, interview-classic backend project proving clean API design and database indexing."
+    },
+    {
+      "id": "proj-be-02",
+      "title": "Rate-Limited API Gateway & Auth Microservice",
+      "domain": "Backend",
+      "difficulty": "Intermediate",
+      "estimatedHours": 28,
+      "targetRoles": ["Backend Engineer", "Software Engineer", "Security Engineer"],
+      "requiredSkills": ["python", "rest api", "redis", "postgresql", "docker", "apis"],
+      "summary": "Build an authentication and token-bucket rate-limiting gateway supporting OAuth2/JWT rotation, API keys, and structured audit logs.",
+      "deliverables": [
+        "Sliding-window / token-bucket rate limiter backed by Redis",
+        "JWT access + refresh token rotation with revocation list",
+        "Structured JSON logging with request-ID correlation",
+        "Benchmark script measuring p95/p99 latency under load"
+      ],
+      "portfolioImpact": "Directly showcases core backend infrastructure patterns frequently asked in system design rounds."
+    },
+    {
+      "id": "proj-be-03",
+      "title": "Event-Driven Order & Notification Microservices",
+      "domain": "Backend",
+      "difficulty": "Intermediate",
+      "estimatedHours": 32,
+      "targetRoles": ["Backend Engineer", "Software Engineer", "Solutions Architect"],
+      "requiredSkills": ["java", "microservices", "apis", "sql", "system design", "docker"],
+      "summary": "Decouple order creation, inventory reservation, and email/webhook notifications using an outbox pattern and asynchronous message consumers.",
+      "deliverables": [
+        "Order and Notification services with clear API contracts",
+        "Transactional outbox + idempotent consumer implementation",
+        "Docker Compose orchestration with dead-letter queue handling",
+        "Integration tests simulating broker restarts and duplicate events"
+      ],
+      "portfolioImpact": "Proves deep understanding of distributed reliability patterns beyond basic CRUD APIs."
+    },
+    {
+      "id": "proj-be-04",
+      "title": "Distributed Job Queue & Worker Orchestrator",
+      "domain": "Backend",
+      "difficulty": "Advanced",
+      "estimatedHours": 40,
+      "targetRoles": ["Backend Engineer", "Systems Engineer", "Platform Engineer"],
+      "requiredSkills": ["python", "redis", "system design", "docker", "microservices", "apis"],
+      "summary": "Design a fault-tolerant distributed task queue supporting priority queues, exponential backoff retries, worker heartbeats, and dead-letter inspection.",
+      "deliverables": [
+        "Scheduler and worker pool with lease-based visibility timeouts",
+        "Priority scheduling and exponential backoff with jitter",
+        "Prometheus metrics endpoint for queue depth and task latency",
+        "Chaos test script verifying zero task loss on worker crash"
+      ],
+      "portfolioImpact": "Impressive systems-oriented backend project that stands out in senior Backend Engineer loops."
+    },
+    {
+      "id": "proj-be-05",
+      "title": "High-Throughput Financial Ledger Service",
+      "domain": "Backend",
+      "difficulty": "Advanced",
+      "estimatedHours": 48,
+      "targetRoles": ["Backend Engineer", "Technical Architect", "Software Engineer"],
+      "requiredSkills": ["java", "system design", "postgresql", "microservices", "kubernetes", "monitoring"],
+      "summary": "Implement a double-entry ledger service guaranteeing serializable balance invariants, idempotent transfers, and observability dashboards.",
+      "deliverables": [
+        "Immutable double-entry ledger schema with optimistic/serializable locking",
+        "Idempotency middleware preventing duplicate debits",
+        "Kubernetes manifests + Grafana latency/error dashboard",
+        "Concurrency stress test proving zero balance drift"
+      ],
+      "portfolioImpact": "Demonstrates mastery of transactional integrity, concurrency control, and production observability."
+    },
+    {
+      "id": "proj-fe-01",
+      "title": "Accessible Design System & Component Library",
+      "domain": "Frontend",
+      "difficulty": "Beginner",
+      "estimatedHours": 14,
+      "targetRoles": ["Frontend Engineer", "Frontend Developer"],
+      "requiredSkills": ["html", "css", "javascript", "responsive design", "git"],
+      "summary": "Create a zero-dependency accessible UI component library (modals, tabs, combobox, toast) with keyboard navigation and responsive CSS tokens.",
+      "deliverables": [
+        "10+ reusable accessible components following WAI-ARIA patterns",
+        "CSS custom property theming (light/dark mode)",
+        "Interactive documentation showcase page",
+        "Automated accessibility audit (axe) passing with zero violations"
+      ],
+      "portfolioImpact": "Sets you apart from framework-only developers by proving deep HTML/CSS/a11y fundamentals."
+    },
+    {
+      "id": "proj-fe-02",
+      "title": "Interactive Transit & Weather Explorer SPA",
+      "domain": "Frontend",
+      "difficulty": "Beginner",
+      "estimatedHours": 18,
+      "targetRoles": ["Frontend Engineer", "Frontend Developer", "Full Stack Developer"],
+      "requiredSkills": ["html", "css", "javascript", "react", "rest api"],
+      "summary": "Build a single-page React app consuming public weather and transit APIs with debounced search, skeleton loaders, and offline-friendly caching.",
+      "deliverables": [
+        "React SPA with debounced search and URL-synced filter state",
+        "Graceful error boundaries, retry states, and loading skeletons",
+        "Responsive mobile-first layout",
+        "Unit tests mocking API responses"
+      ],
+      "portfolioImpact": "Shows clean async UI state handling and attention to real-world UX edge cases."
+    },
+    {
+      "id": "proj-fe-03",
+      "title": "Data-Dense Financial Analytics Dashboard",
+      "domain": "Frontend",
+      "difficulty": "Intermediate",
+      "estimatedHours": 28,
+      "targetRoles": ["Frontend Engineer", "Frontend Developer", "Product Engineer"],
+      "requiredSkills": ["typescript", "react", "css", "testing", "data visualization"],
+      "summary": "Engineer a high-performance TypeScript React dashboard rendering virtualized 50k-row tables, interactive time-series charts, and saved filter views.",
+      "deliverables": [
+        "Virtualized table component maintaining 60fps scroll on large datasets",
+        "Interactive synchronized charts with custom tooltips",
+        "Strict TypeScript types and URL-persisted dashboard state",
+        "Component + integration test suite"
+      ],
+      "portfolioImpact": "Proves you can solve real frontend performance bottlenecks in data-intensive applications."
+    },
+    {
+      "id": "proj-fe-04",
+      "title": "Offline-First Rich Text & Canvas Workspace",
+      "domain": "Frontend",
+      "difficulty": "Advanced",
+      "estimatedHours": 42,
+      "targetRoles": ["Frontend Engineer", "Frontend Developer", "Software Engineer"],
+      "requiredSkills": ["typescript", "react", "javascript", "testing", "responsive design"],
+      "summary": "Build a local-first note and diagramming workspace using IndexedDB persistence, undo/redo command history, and conflict-free state merging.",
+      "deliverables": [
+        "IndexedDB storage adapter with instant optimistic rendering",
+        "Command-pattern undo/redo engine and keyboard shortcut palette",
+        "Export/import to Markdown and JSON",
+        "Performance profiling report (Lighthouse & React Profiler)"
+      ],
+      "portfolioImpact": "Demonstrates senior frontend architecture skills in browser storage, state engines, and performance."
+    },
+    {
+      "id": "proj-do-01",
+      "title": "Containerized App & Automated CI/CD Pipeline",
+      "domain": "DevOps/Cloud",
+      "difficulty": "Beginner",
+      "estimatedHours": 16,
+      "targetRoles": ["DevOps Engineer", "Release Engineer", "Cloud Engineer"],
+      "requiredSkills": ["docker", "linux", "git", "ci/cd"],
+      "summary": "Containerize a multi-service web app with multi-stage Docker builds and automate linting, testing, vulnerability scanning, and image publishing.",
+      "deliverables": [
+        "Optimized multi-stage Dockerfile with non-root user",
+        "Docker Compose setup with health checks and named volumes",
+        "GitHub Actions CI/CD workflow with test + Trivy scan gates",
+        "Runbook documenting rollback and environment variables"
+      ],
+      "portfolioImpact": "Establishes core containerization and CI/CD automation skills expected of every Cloud/DevOps candidate."
+    },
+    {
+      "id": "proj-do-02",
+      "title": "Infrastructure-as-Code Three-Tier Cloud Stack",
+      "domain": "DevOps/Cloud",
+      "difficulty": "Intermediate",
+      "estimatedHours": 28,
+      "targetRoles": ["Cloud Engineer", "Cloud Architect", "DevOps Engineer"],
+      "requiredSkills": ["aws", "terraform", "docker", "linux", "networking"],
+      "summary": "Provision a secure VPC, private subnets, load balancer, auto-scaling compute, and managed database using modular Terraform.",
+      "deliverables": [
+        "Reusable Terraform modules for VPC, compute, and RDS",
+        "Least-privilege IAM roles and security group rules",
+        "Remote state locking configuration and tfsec/checkov checks",
+        "Architecture diagram and cost-estimation breakdown"
+      ],
+      "portfolioImpact": "Shows practical cloud networking and IaC discipline ready for Cloud Engineer interviews."
+    },
+    {
+      "id": "proj-do-03",
+      "title": "Kubernetes Observability & SLO Alerting Stack",
+      "domain": "DevOps/Cloud",
+      "difficulty": "Intermediate",
+      "estimatedHours": 34,
+      "targetRoles": ["Site Reliability Engineer", "DevOps Engineer", "Platform Engineer"],
+      "requiredSkills": ["kubernetes", "docker", "monitoring", "grafana", "linux", "sre"],
+      "summary": "Deploy a Kubernetes cluster workload instrumented with Prometheus metrics, Grafana RED/USE dashboards, and SLO burn-rate alerts.",
+      "deliverables": [
+        "Helm / Kustomize manifests with liveness, readiness, and HPA",
+        "Prometheus scrape configs and custom Grafana dashboards",
+        "Alerting rules tied to error-budget burn rate",
+        "Simulated incident postmortem demonstrating root-cause triage"
+      ],
+      "portfolioImpact": "Directly demonstrates SRE mindset—measuring reliability with SLIs/SLOs rather than guesswork."
+    },
+    {
+      "id": "proj-do-04",
+      "title": "Zero-Downtime Multi-Environment GitOps Platform",
+      "domain": "DevOps/Cloud",
+      "difficulty": "Advanced",
+      "estimatedHours": 46,
+      "targetRoles": ["Platform Engineer", "DevOps Engineer", "Infrastructure Engineer"],
+      "requiredSkills": ["kubernetes", "terraform", "aws", "ci/cd", "ansible", "platform engineering"],
+      "summary": "Build an internal developer platform using Terraform, Kubernetes, and GitOps progressive delivery (canary rollouts with automated rollback).",
+      "deliverables": [
+        "GitOps repository structure for staging and production promotion",
+        "Canary deployment pipeline with automated metric-based rollback",
+        "Terraform + Ansible bootstrap automation",
+        "Developer self-service onboarding template and ADR"
+      ],
+      "portfolioImpact": "Showcases senior Platform Engineering leadership in safe, repeatable production delivery."
+    },
+    {
+      "id": "proj-sys-01",
+      "title": "Custom Unix Shell & Process Pipeline in C",
+      "domain": "Systems",
+      "difficulty": "Beginner",
+      "estimatedHours": 20,
+      "targetRoles": ["Systems Engineer", "Embedded Systems Engineer", "Software Engineer"],
+      "requiredSkills": ["c", "linux", "debugging", "file systems"],
+      "summary": "Implement a POSIX-style command shell in C supporting pipelines, I/O redirection, background jobs, and signal handling.",
+      "deliverables": [
+        "Tokenizer, parser, and fork/execvp/pipe process execution",
+        "Support for >, <, >> redirection and SIGINT/SIGCHLD handling",
+        "Valgrind-clean memory management",
+        "Automated shell test harness comparing outputs against bash"
+      ],
+      "portfolioImpact": "Proves rock-solid command of OS processes, file descriptors, and C memory safety."
+    },
+    {
+      "id": "proj-sys-02",
+      "title": "Concurrent HTTP Server & Thread Pool in C++",
+      "domain": "Systems",
+      "difficulty": "Intermediate",
+      "estimatedHours": 30,
+      "targetRoles": ["Systems Engineer", "Backend Engineer", "Network Engineer"],
+      "requiredSkills": ["c++", "linux", "networking", "tcp", "system design"],
+      "summary": "Build an epoll/kqueue-backed HTTP/1.1 server with a bounded worker thread pool, keep-alive connections, and static/API routing.",
+      "deliverables": [
+        "Non-blocking TCP socket event loop and HTTP/1.1 parser",
+        "Thread-safe bounded task queue with graceful shutdown",
+        "wrk/hey throughput and latency benchmark report",
+        "Sanitizer-verified (ASan/TSan) test suite"
+      ],
+      "portfolioImpact": "Demonstrates deep systems performance engineering across networking, concurrency, and C++."
+    },
+    {
+      "id": "proj-sys-03",
+      "title": "Log-Structured Key-Value Storage Engine",
+      "domain": "Systems",
+      "difficulty": "Intermediate",
+      "estimatedHours": 36,
+      "targetRoles": ["Systems Engineer", "Backend Engineer", "Data Engineer"],
+      "requiredSkills": ["c++", "file systems", "system design", "testing", "linux"],
+      "summary": "Implement a persistent Bitcask/LSM-inspired key-value store with append-only write-ahead logging, in-memory index, and background compaction.",
+      "deliverables": [
+        "Crash-safe WAL with CRC32 checksums and recovery on startup",
+        "Segment compaction reclaiming deleted/overwritten keys",
+        "Read/write/compaction benchmark suite",
+        "Fuzz and crash-recovery tests"
+      ],
+      "portfolioImpact": "Shows rare internals knowledge of how databases persist and compact data reliably on disk."
+    },
+    {
+      "id": "proj-sys-04",
+      "title": "Raft-Based Replicated Key-Value Cluster",
+      "domain": "Systems",
+      "difficulty": "Advanced",
+      "estimatedHours": 50,
+      "targetRoles": ["Systems Engineer", "Backend Engineer", "Technical Architect"],
+      "requiredSkills": ["c++", "system design", "networking", "linux", "testing"],
+      "summary": "Implement leader election, log replication, and snapshotting for a fault-tolerant 5-node Raft consensus cluster.",
+      "deliverables": [
+        "Leader election and AppendEntries RPC state machine",
+        "Linearizable client read/write handling across leader failovers",
+        "Network partition and packet-drop chaos test harness",
+        "Detailed state-transition trace logger for debugging"
+      ],
+      "portfolioImpact": "One of the strongest possible systems portfolio pieces for distributed systems and infrastructure roles."
+    },
+    {
+      "id": "proj-sec-01",
+      "title": "Network Packet Analyzer & Port Audit CLI",
+      "domain": "Cybersecurity",
+      "difficulty": "Beginner",
+      "estimatedHours": 16,
+      "targetRoles": ["Security Analyst", "Network Engineer", "Security Engineer"],
+      "requiredSkills": ["python", "networking", "tcp", "udp", "linux"],
+      "summary": "Build a Python CLI tool that inspects PCAP traffic, summarizes protocol distributions, and flags anomalous port-scan or cleartext patterns.",
+      "deliverables": [
+        "Packet parser summarizing TCP/UDP/DNS flows from PCAP files",
+        "Port-scan and cleartext credential heuristic detector",
+        "JSON and terminal table security summary report",
+        "Sample sanitized PCAP test fixtures and unit tests"
+      ],
+      "portfolioImpact": "Demonstrates foundational packet-level networking and defensive security analysis skills."
+    },
+    {
+      "id": "proj-sec-02",
+      "title": "Automated OWASP Web Vulnerability Scanner",
+      "domain": "Cybersecurity",
+      "difficulty": "Intermediate",
+      "estimatedHours": 28,
+      "targetRoles": ["Security Engineer", "Security Analyst", "QA Automation Engineer"],
+      "requiredSkills": ["python", "application security", "rest api", "ethical hacking", "testing"],
+      "summary": "Create a safe, authorized-target scanner that checks web APIs for missing security headers, CORS misconfigurations, JWT flaws, and injection vectors.",
+      "deliverables": [
+        "Modular check plugins mapped to OWASP Top 10 categories",
+        "SARIF / Markdown vulnerability report generator with remediation tips",
+        "Intentionally vulnerable local test app for safe verification",
+        "CI integration example failing builds on high-severity findings"
+      ],
+      "portfolioImpact": "Shows practical AppSec engineering skills and ability to automate security gates in CI."
+    },
+    {
+      "id": "proj-sec-03",
+      "title": "Mini-SIEM Log Aggregator & Threat Detection Engine",
+      "domain": "Cybersecurity",
+      "difficulty": "Intermediate",
+      "estimatedHours": 34,
+      "targetRoles": ["Security Analyst", "Security Engineer", "Site Reliability Engineer"],
+      "requiredSkills": ["python", "siem", "network security", "threat detection", "incident response"],
+      "summary": "Ingest auth, firewall, and web logs into a correlation engine that detects brute-force, privilege escalation, and lateral movement patterns.",
+      "deliverables": [
+        "Log normalizer parsing syslog, nginx, and auth events",
+        "YAML-driven detection rules mapped to MITRE ATT&CK techniques",
+        "Alert triage dashboard and incident response playbook",
+        "Synthetic attack replay script validating detection precision"
+      ],
+      "portfolioImpact": "Directly mirrors SOC / Security Analyst detection engineering workflows."
+    },
+    {
+      "id": "proj-sec-04",
+      "title": "Zero-Trust Mutual TLS Service Mesh & Audit Lab",
+      "domain": "Cybersecurity",
+      "difficulty": "Advanced",
+      "estimatedHours": 44,
+      "targetRoles": ["Security Engineer", "Cloud Engineer", "Infrastructure Engineer"],
+      "requiredSkills": ["cryptography", "network security", "application security", "docker", "kubernetes"],
+      "summary": "Configure an end-to-end mTLS microservice lab with automated short-lived certificate rotation, network policies, and cryptographic audit verification.",
+      "deliverables": [
+        "Internal PKI / SPIFFE-style certificate issuance and rotation",
+        "Strict Kubernetes NetworkPolicy denying unauthenticated east-west traffic",
+        "Automated TLS cipher and certificate chain verification suite",
+        "Threat model & zero-trust architecture whitepaper"
+      ],
+      "portfolioImpact": "Signals advanced infrastructure security expertise in cryptography, PKI, and zero-trust architecture."
+    }
+  ]
+}

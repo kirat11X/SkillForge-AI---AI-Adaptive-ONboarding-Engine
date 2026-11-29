@@ -165,3 +165,52 @@ def test_bare_skills_prereq_rejected_and_project_prereq_decays() -> None:
     )
     assert any(item["raw_skill"] == "python" for item in proj_verified)
     assert enriched["python"]["resulting_score"] > enriched["algorithms"]["resulting_score"]
+
+
+def test_cpp_corporate_words_or_clauses_and_apis_not_java() -> None:
+    from shared.prerequisites import infer_implied_prerequisites
+
+    taxonomy_path = REPO_ROOT / "pipeline" / "skill_taxonomy_500plus(1).json"
+    extractor = lay1.LayerAExtractor(str(taxonomy_path))
+
+    # (b) "C++" must NOT extract "c"
+    cpp_kw = extractor.run("Skills\nPython, JavaScript, C++, Go, SQL\n")
+    assert "c++" in cpp_kw
+    assert "c" not in cpp_kw
+
+    # (c) corporate nouns/adjectives ("cross-functional teams", "global organization", "curious")
+    # must NOT appear as hard skills
+    corp_kw = extractor.run(
+        "About Us\nWe are a global organization collaborating with cross-functional teams. "
+        "We want someone who's curious and has strong attention to detail.\n"
+    )
+    for key, payload in corp_kw.items():
+        if key.startswith("__") or not isinstance(payload, dict):
+            continue
+        assert key not in {"teams", "microsoft teams"}
+        if key in {"curiosity", "organization", "attention to detail"}:
+            assert payload.get("category") == "soft_skill"
+
+    # (e) "apis" must NEVER imply "java"
+    apis_only = {"apis": {"resulting_score": 5.0, "confidence": 0.9, "contexts": ["project"]}}
+    _, apis_verified = infer_implied_prerequisites(apis_only, {})
+    assert all(p.get("raw_skill") != "java" for p in apis_verified)
+
+    # (d) "at least one programming language such as Java, C++, Python" does not penalize java when python/c++ matched
+    resume_data = {
+        "python": {"resulting_score": 7.5, "category": "hard_skill"},
+        "c++": {"resulting_score": 6.5, "category": "hard_skill"},
+        "__meta__": {"candidate_level_profile": {"candidate_level": "entry", "candidate_level_rank": 0}},
+    }
+    or_phrase = "Proficient in at least one programming language such as Java, C++, Python."
+    jd_data = {
+        "java": {"weight": 6.0, "category": "hard_skill", "phrase": or_phrase},
+        "python": {"weight": 6.0, "category": "hard_skill", "phrase": or_phrase},
+        "c++": {"weight": 6.0, "category": "hard_skill", "phrase": or_phrase},
+        "__meta__": {
+            "jd_level_profile": {"jd_level": "entry", "jd_level_rank": 0},
+        },
+    }
+    gaps = gapengine.build_gap_json(resume_data, jd_data)
+    assert gaps["java"]["gap_score"] == 0.0
+    assert gaps["java"]["status"] == "matched"

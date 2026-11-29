@@ -2390,7 +2390,7 @@
         "gap = 0": "candidate matches the requirement",
         "gap < 0": "candidate exceeds the requirement / overqualified"
       },
-      "precondition": "Both jd_importance and candidate_score must be normalized to 0–1 before scaling."
+      "precondition": "Both jd_importance and candidate_score must be normalized to 0\u20131 before scaling."
     },
     "gap_classification": {
       "critical_deficit": "gap >= 6",
@@ -2875,10 +2875,6 @@
       }
     ],
     "java": [
-      {
-        "skill": "apis",
-        "weight": 2
-      },
       {
         "skill": "software architecture",
         "weight": 2

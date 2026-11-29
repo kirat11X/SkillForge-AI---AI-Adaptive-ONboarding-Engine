@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import ELK from 'elkjs/lib/elk.bundled.js'
 import { Background, Controls, Handle, Position, ReactFlow } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
@@ -51,17 +51,41 @@ export default function RoadmapDag({
   const rawNodes = useMemo(() => graph?.nodes || [], [graph])
   const rawEdges = useMemo(() => graph?.edges || [], [graph])
   const [layoutResult, setLayoutResult] = useState({ nodes: [], edges: [] })
+  const rfInstanceRef = useRef(null)
+  const lastLayoutKeyRef = useRef('')
 
   const completedSet = useMemo(
     () => new Set((completedSkills || []).map((s) => String(s).trim().toLowerCase())),
     [completedSkills],
   )
 
+  const layoutKey = useMemo(() => {
+    const nodeSig = rawNodes
+      .map((n) => `${n.id}:${n.label || ''}:${n.status || ''}:${n.difficulty ?? ''}`)
+      .join('|')
+    const edgeSig = rawEdges.map((e) => `${e.source}->${e.target}`).join('|')
+    const phaseSig = rawNodes
+      .map((n) => {
+        const key = String(n.label || n.id || '').trim().toLowerCase()
+        const rm = roadmapBySkill[key]
+        const known = completedSet.has(key) ? '1' : '0'
+        const deferred = deferredSkillSet.has(key) ? '1' : '0'
+        return `${key}:${rm?.phase || ''}:${rm?.level || ''}:${rm?.estimatedHours ?? ''}:${known}:${deferred}`
+      })
+      .join('|')
+    return `${nodeSig}::${edgeSig}::${phaseSig}`
+  }, [rawNodes, rawEdges, roadmapBySkill, completedSet, deferredSkillSet])
+
   useEffect(() => {
     if (!rawNodes.length) {
+      lastLayoutKeyRef.current = ''
+      setLayoutResult({ nodes: [], edges: [] })
       return
     }
-    let cancelled = false
+    if (layoutKey === lastLayoutKeyRef.current) {
+      return
+    }
+    let isActive = true
 
     const elkGraph = {
       id: 'root',
@@ -88,7 +112,7 @@ export default function RoadmapDag({
     elk
       .layout(elkGraph)
       .then((positioned) => {
-        if (cancelled) return
+        if (!isActive) return
         const posMap = new Map((positioned.children || []).map((c) => [c.id, { x: c.x || 0, y: c.y || 0 }]))
 
         const flowNodes = rawNodes.map((n) => {
@@ -124,10 +148,16 @@ export default function RoadmapDag({
             style: { stroke: 'rgba(148, 163, 184, 0.55)', strokeWidth: 1.6 },
           }))
 
+        lastLayoutKeyRef.current = layoutKey
         setLayoutResult({ nodes: flowNodes, edges: flowEdges })
+        requestAnimationFrame(() => {
+          if (isActive) {
+            rfInstanceRef.current?.fitView({ padding: 0.22, duration: 0 })
+          }
+        })
       })
       .catch(() => {
-        if (cancelled) return
+        if (!isActive) return
         const fallbackNodes = rawNodes.map((n, i) => ({
           id: n.id,
           type: 'skillNode',
@@ -142,25 +172,39 @@ export default function RoadmapDag({
             deferred: false,
           },
         }))
+        lastLayoutKeyRef.current = layoutKey
         setLayoutResult({ nodes: fallbackNodes, edges: [] })
+        requestAnimationFrame(() => {
+          if (isActive) {
+            rfInstanceRef.current?.fitView({ padding: 0.22, duration: 0 })
+          }
+        })
       })
 
     return () => {
-      cancelled = true
+      isActive = false
     }
-  }, [rawNodes, rawEdges, roadmapBySkill, completedSet, deferredSkillSet])
+  }, [layoutKey, rawNodes, rawEdges, roadmapBySkill, completedSet, deferredSkillSet])
 
   if (!rawNodes.length) {
     return <div className="chip muted">No graph data available for this track.</div>
   }
 
   return (
-    <div className="dag-container">
+    <div className="dag-container" style={{ height: '420px', width: '100%' }}>
       <ReactFlow
         nodes={layoutResult.nodes}
         edges={layoutResult.edges}
         nodeTypes={NODE_TYPES}
-        fitView
+        onInit={(instance) => {
+          rfInstanceRef.current = instance
+          if (layoutResult.nodes.length > 0) {
+            requestAnimationFrame(() => {
+              instance.fitView({ padding: 0.22, duration: 0 })
+            })
+          }
+        }}
+        fitViewOptions={{ padding: 0.22 }}
         minZoom={0.35}
         maxZoom={1.6}
         onNodeClick={(_event, node) => {

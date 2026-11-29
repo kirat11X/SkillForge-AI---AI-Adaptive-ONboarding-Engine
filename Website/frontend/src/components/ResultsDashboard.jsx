@@ -1,10 +1,30 @@
 import { useEffect, useMemo, useState } from 'react'
+import InterviewPrepPanel from './InterviewPrepPanel'
+import ProgressTrackerBar from './ProgressTrackerBar'
+import ProjectRecommendations from './ProjectRecommendations'
 import RoadmapDag from './RoadmapDag'
 import SkillInspectorDrawer from './SkillInspectorDrawer'
+import { reoptimizeClientSide } from '../utils/clientReoptimizer'
+import WeeklyTimelineTable from './WeeklyTimelineTable'
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api'
 ).replace(/\/$/, '')
+
+function loadSavedProgress(storageKey) {
+  try {
+    const raw = window.localStorage.getItem(storageKey)
+    if (!raw) return { completedSkills: [], completedProjectIds: [], checkedChecklistIds: [] }
+    const parsed = JSON.parse(raw)
+    return {
+      completedSkills: Array.isArray(parsed.completedSkills) ? parsed.completedSkills : [],
+      completedProjectIds: Array.isArray(parsed.completedProjectIds) ? parsed.completedProjectIds : [],
+      checkedChecklistIds: Array.isArray(parsed.checkedChecklistIds) ? parsed.checkedChecklistIds : [],
+    }
+  } catch {
+    return { completedSkills: [], completedProjectIds: [], checkedChecklistIds: [] }
+  }
+}
 
 function scoreToPercent(value) {
   const numeric = Number(value || 0)
@@ -80,12 +100,18 @@ function GapComparisonBar({ summary }) {
 }
 
 function SkillTable({ title, items, onSelectSkill }) {
+  const [expanded, setExpanded] = useState(false)
+  const visibleItems = expanded ? items : items.slice(0, 4)
+
   return (
-    <div className="panel">
-      <h3>{title}</h3>
+    <div className="panel skill-table-panel">
+      <div className="skill-table-header">
+        <h3>{title}</h3>
+        {items.length > 0 && <span className="skill-table-hint">Click any row for details</span>}
+      </div>
       <div className="skill-table">
         {items.length === 0 && <span className="chip muted">No data</span>}
-        {items.map((item) => (
+        {visibleItems.map((item) => (
           <div
             className="skill-row clickable"
             key={`${title}-${item.name}`}
@@ -103,32 +129,31 @@ function SkillTable({ title, items, onSelectSkill }) {
               <strong>{item.name}</strong>
               {'gapScore' in item ? (
                 <div className="skill-details">
-                  <span className="chip subtle">{item.level}</span>
-                  <span className="chip subtle">{item.status}</span>
-                  <span className="chip subtle">{item.action}</span>
-                  <span className="chip subtle">JD {formatNumber(item.jdScore)}</span>
-                  <span className="chip subtle">Resume {formatNumber(item.resumeScore)}</span>
+                  <span className="chip subtle">{item.level || item.status}</span>
+                  <span className="chip subtle">
+                    JD {formatNumber(item.jdScore)} / Resume {formatNumber(item.resumeScore)}
+                  </span>
                 </div>
               ) : (
-                <>
-                  <div className="skill-details">
-                    <span className="chip subtle">{item.taxonomy}</span>
-                    <span className="chip subtle">Confidence {formatNumber(item.confidence)}</span>
-                  </div>
-                  {Array.isArray(item.evidence) && item.evidence.length > 0 && (
-                    <ul className="reason-list compact" style={{ marginTop: '0.35rem' }}>
-                      {item.evidence.slice(0, 2).map((snippet, idx) => (
-                        <li key={`${item.name}-ev-${idx}`}>{snippet}</li>
-                      ))}
-                    </ul>
-                  )}
-                </>
+                <div className="skill-details">
+                  <span className="chip subtle">{item.taxonomy}</span>
+                  <span className="chip subtle">Confidence {formatNumber(item.confidence)}</span>
+                </div>
               )}
             </div>
             <span className="badge">{formatNumber(item.gapScore ?? item.score)}</span>
           </div>
         ))}
       </div>
+      {items.length > 4 && (
+        <button
+          type="button"
+          className="secondary-btn skill-table-toggle"
+          onClick={() => setExpanded((prev) => !prev)}
+        >
+          {expanded ? 'Show less' : `Show all ${items.length} skills`}
+        </button>
+      )}
     </div>
   )
 }
@@ -291,6 +316,7 @@ function AICareerAdvisorCard({
   const prereqs = verifiedPrerequisites || advisorData?.verified_prerequisites || []
   const [confirmedMap, setConfirmedMap] = useState({})
   const [applyPrereqs, setApplyPrereqs] = useState(Boolean(inferPrerequisites))
+  const [showAllPrereqs, setShowAllPrereqs] = useState(false)
   if (!advisorData || !advisorData.summary) return null
   const { summary, source, model, provenance, modelUsed, aiGenerated, advisoryNotice } = advisorData
 
@@ -450,10 +476,12 @@ function AICareerAdvisorCard({
             {prereqs.length > 0 && (
               <div style={{ marginTop: '0.5rem' }}>
                 <div style={{ fontSize: '0.78rem', color: 'var(--muted)', marginBottom: '0.35rem' }}>
-                  Confirmed {confirmedCount}/{prereqs.length} implied prerequisites (uncheck any to review, then click Recalculate):
+                  Confirmed {confirmedCount}/{prereqs.length} implied prerequisites
+                  {prereqs.length > 10 && !showAllPrereqs ? ` — showing 10 of ${prereqs.length}` : ''}
+                  {' '}(uncheck any to review, then click Recalculate):
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                  {prereqs.slice(0, 12).map((p) => {
+                  {(showAllPrereqs ? prereqs : prereqs.slice(0, 10)).map((p) => {
                     const checked = isConfirmed(p)
                     const key = getKey(p)
                     return (
@@ -487,6 +515,16 @@ function AICareerAdvisorCard({
                     )
                   })}
                 </div>
+                {prereqs.length > 10 && (
+                  <button
+                    type="button"
+                    className="secondary-btn"
+                    style={{ marginTop: '0.55rem', padding: '0.32rem 0.7rem', fontSize: '0.78rem' }}
+                    onClick={() => setShowAllPrereqs((prev) => !prev)}
+                  >
+                    {showAllPrereqs ? 'Show fewer' : `Show all ${prereqs.length} prerequisites`}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -673,7 +711,7 @@ function ReasoningTracePanel({ reasoningTrace }) {
                 <article className="roadmap-item" key={`rm-reason-${entry.skill || idx}`}>
                   <div className="roadmap-item-top">
                     <strong>{entry.heading || entry.skill}</strong>
-                    {entry.phase && <span className="chip subtle">{entry.phase}</span>}
+                    {entry.phase && <span className="chip subtle phase-pill">{entry.phase}</span>}
                   </div>
                   <ul className="reason-list compact">
                     {(entry.reasoningTrace || []).map((line, lineIdx) => (
@@ -712,13 +750,29 @@ function ReasoningTracePanel({ reasoningTrace }) {
   )
 }
 
-function ResultsDashboard({ data, onRecalculate, isLoading = false }) {
+function ResultsDashboard({
+  data,
+  analysisKey,
+  initialHoursPerWeek,
+  initialTargetWeeks,
+  onRecalculate,
+  isLoading = false,
+  isDemoMode = false,
+}) {
   const { overview, skills, insights } = data
   const topRoles = insights.recommendedRoles || []
   const isResumeOnly = overview?.analysisMode === 'resume_only'
   const inferPrerequisites = overview?.inferPrerequisites !== false
   const hasGapSkills = (skills?.hard?.length || 0) > 0 || (skills?.soft?.length || 0) > 0
   const hasCriticalGaps = (insights?.criticalGaps?.length || 0) > 0
+
+  const idPart =
+    analysisKey ||
+    data?.analysisId ||
+    data?.id ||
+    [data?.fileName || 'profile', overview?.bestFitRole || 'role', overview?.targetRole || 'none']
+      .join('::')
+  const storageKey = `skillforge_progress_${idPart}`
 
   const professionTracks = useMemo(() => (insights?.professionRoadmaps || []).slice(0, 3), [insights])
   const jdGraph = insights?.jdRoadmapGraph || insights?.roadmapGraph
@@ -761,10 +815,33 @@ function ResultsDashboard({ data, onRecalculate, isLoading = false }) {
   )
 
   const [budgetHours, setBudgetHours] = useState(40)
-  const [completedSkills, setCompletedSkills] = useState([])
+  const [completedSkills, setCompletedSkills] = useState(
+    () => loadSavedProgress(storageKey).completedSkills,
+  )
+  const [completedProjectIds, setCompletedProjectIds] = useState(
+    () => loadSavedProgress(storageKey).completedProjectIds,
+  )
+  const [checkedChecklistIds, setCheckedChecklistIds] = useState(
+    () => loadSavedProgress(storageKey).checkedChecklistIds,
+  )
   const [reoptimized, setReoptimized] = useState(null)
   const [reoptError, setReoptError] = useState('')
   const [selectedSkill, setSelectedSkill] = useState(null)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          completedSkills,
+          completedProjectIds,
+          checkedChecklistIds,
+        }),
+      )
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [storageKey, completedSkills, completedProjectIds, checkedChecklistIds])
 
   const activeRoadmapItems = useMemo(() => activeTrack.roadmap || [], [activeTrack])
   const activeEdges = useMemo(() => activeTrack.graph?.edges || [], [activeTrack])
@@ -773,19 +850,27 @@ function ResultsDashboard({ data, onRecalculate, isLoading = false }) {
     if (!activeRoadmapItems.length) {
       return
     }
+    const payload = {
+      roadmapItems: activeRoadmapItems,
+      edges: activeEdges,
+      budgetHours,
+      completedSkills,
+      excludedPrerequisites: overview?.excludedPrerequisites || [],
+    }
+    if (isDemoMode) {
+      const timer = setTimeout(() => {
+        setReoptimized(reoptimizeClientSide(payload))
+        setReoptError('')
+      }, 120)
+      return () => clearTimeout(timer)
+    }
     const controller = new AbortController()
     const timer = setTimeout(() => {
       fetch(`${API_BASE_URL}/reoptimize`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({
-          roadmapItems: activeRoadmapItems,
-          edges: activeEdges,
-          budgetHours,
-          completedSkills,
-          excludedPrerequisites: overview?.excludedPrerequisites || [],
-        }),
+        body: JSON.stringify(payload),
       })
         .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
         .then((json) => {
@@ -794,7 +879,8 @@ function ResultsDashboard({ data, onRecalculate, isLoading = false }) {
         })
         .catch((err) => {
           if (err?.name !== 'AbortError') {
-            setReoptError('Live budget solver unavailable; showing full roadmap.')
+            setReoptimized(reoptimizeClientSide(payload))
+            setReoptError('')
           }
         })
     }, 200)
@@ -803,7 +889,7 @@ function ResultsDashboard({ data, onRecalculate, isLoading = false }) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [activeRoadmapItems, activeEdges, budgetHours, completedSkills, overview?.excludedPrerequisites])
+  }, [activeRoadmapItems, activeEdges, budgetHours, completedSkills, overview?.excludedPrerequisites, isDemoMode])
 
   const displayedRoadmap = reoptimized?.selectedRoadmap || activeRoadmapItems
   const deferredSet = useMemo(
@@ -826,6 +912,80 @@ function ResultsDashboard({ data, onRecalculate, isLoading = false }) {
       prev.includes(norm) ? prev.filter((item) => item !== norm) : [...prev, norm],
     )
   }
+
+  const toggleProject = (projectId) => {
+    const id = String(projectId || '')
+    if (!id) return
+    setCompletedProjectIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    )
+  }
+
+  const toggleChecklistItem = (itemId) => {
+    const id = String(itemId || '')
+    if (!id) return
+    setCheckedChecklistIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    )
+  }
+
+  const handleResetProgress = () => {
+    setCompletedSkills([])
+    setCompletedProjectIds([])
+    setCheckedChecklistIds([])
+    try {
+      window.localStorage.removeItem(storageKey)
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  const projectsList = useMemo(
+    () => (Array.isArray(insights?.projectRecommendations) ? insights.projectRecommendations : []),
+    [insights],
+  )
+
+  const progressMetrics = useMemo(() => {
+    const uniqueSkillMap = new Map()
+    activeRoadmapItems.forEach((item) => {
+      const norm = String(item.skill || '').trim().toLowerCase()
+      if (norm && !uniqueSkillMap.has(norm)) {
+        uniqueSkillMap.set(norm, Number(item.estimatedHours || 0))
+      }
+    })
+
+    let completedSkillCount = 0
+    let completedHours = 0
+    let totalHours = 0
+
+    uniqueSkillMap.forEach((hours, norm) => {
+      totalHours += hours
+      if (completedSkills.includes(norm)) {
+        completedSkillCount += 1
+        completedHours += hours
+      }
+    })
+
+    let completedProjectCount = 0
+    projectsList.forEach((project, idx) => {
+      const pid = String(project?.id || project?.title || project?.name || `project-${idx}`)
+      const pHours = Number(project?.estimatedHours ?? project?.estimated_hours ?? 0)
+      totalHours += pHours
+      if (completedProjectIds.includes(pid)) {
+        completedProjectCount += 1
+        completedHours += pHours
+      }
+    })
+
+    return {
+      completedSkillsCount: completedSkillCount,
+      totalSkillsCount: uniqueSkillMap.size,
+      completedProjectsCount: completedProjectCount,
+      totalProjectsCount: projectsList.length,
+      completedHours: Math.round(completedHours),
+      remainingHours: Math.max(0, Math.round(totalHours - completedHours)),
+    }
+  }, [activeRoadmapItems, completedSkills, projectsList, completedProjectIds])
 
   const findSkillContext = (skillName) => {
     const norm = String(skillName || '').trim().toLowerCase()
@@ -855,6 +1015,15 @@ function ResultsDashboard({ data, onRecalculate, isLoading = false }) {
       <p className="panel-caption" style={{ margin: '0 0 0.25rem' }}>
         Estimated proficiency &amp; fit scores — intended as career guidance, not guaranteed probabilities.
       </p>
+      <ProgressTrackerBar
+        completedSkillsCount={progressMetrics.completedSkillsCount}
+        totalSkillsCount={progressMetrics.totalSkillsCount}
+        completedProjectsCount={progressMetrics.completedProjectsCount}
+        totalProjectsCount={progressMetrics.totalProjectsCount}
+        completedHours={progressMetrics.completedHours}
+        remainingHours={progressMetrics.remainingHours}
+        onResetProgress={handleResetProgress}
+      />
       <AICareerAdvisorCard
         key={`${data.fileName}-${inferPrerequisites}-${(overview?.excludedPrerequisites || []).join(',')}`}
         advisorData={data.aiAdvisorSummary}
@@ -881,7 +1050,7 @@ function ResultsDashboard({ data, onRecalculate, isLoading = false }) {
         </div>
         <div className="metric-card">
           <h4>Next Steps</h4>
-          <div className="chips">
+          <div className="chips next-steps-chips">
             {(overview.nextSteps || []).slice(0, 4).map((step) => (
               <span className="chip" key={step}>
                 {step}
@@ -991,31 +1160,29 @@ function ResultsDashboard({ data, onRecalculate, isLoading = false }) {
             const isKnown = completedSkills.includes(normSkill)
             return (
               <article className="roadmap-item" key={`roadmap-${item.skill}`}>
-                <div className="roadmap-item-top">
-                  <div>
-                    <span className="eyebrow">Roadmap node</span>
-                    <strong
-                      style={{ cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: '3px' }}
-                      onClick={() => setSelectedSkill(item.skill)}
-                    >
-                      {item.skill}
-                    </strong>
-                  </div>
-                  <div className="roadmap-item-meta">
-                    <label className="chip subtle" style={{ cursor: 'pointer', display: 'inline-flex', gap: '0.3rem', alignItems: 'center' }}>
-                      <input
-                        type="checkbox"
-                        checked={isKnown}
-                        onChange={() => toggleKnownSkill(item.skill)}
-                      />
-                      <span>Mark as Known</span>
-                    </label>
-                    <span className="chip subtle">{item.phase}</span>
-                    {item.estimatedHours != null && (
-                      <span className="chip subtle">{item.estimatedHours}h</span>
-                    )}
-                    <span className="chip subtle">Priority {formatNumber(item.priority)}</span>
-                  </div>
+                <div className="roadmap-node-header">
+                  <span className="eyebrow">Roadmap node</span>
+                  <strong
+                    className="roadmap-node-title"
+                    onClick={() => setSelectedSkill(item.skill)}
+                  >
+                    {item.skill}
+                  </strong>
+                </div>
+                <div className="roadmap-item-meta">
+                  <label className="chip subtle phase-pill" style={{ cursor: 'pointer', gap: '0.35rem' }}>
+                    <input
+                      type="checkbox"
+                      checked={isKnown}
+                      onChange={() => toggleKnownSkill(item.skill)}
+                    />
+                    <span>Mark as Known</span>
+                  </label>
+                  {item.phase && <span className="chip subtle phase-pill">{item.phase}</span>}
+                  {item.estimatedHours != null && (
+                    <span className="chip subtle phase-pill">{item.estimatedHours}h</span>
+                  )}
+                  <span className="chip subtle phase-pill">Priority {formatNumber(item.priority)}</span>
                 </div>
               <ul className="reason-list compact">
                 {splitReason(item.reason).map((line) => (
@@ -1121,6 +1288,26 @@ function ResultsDashboard({ data, onRecalculate, isLoading = false }) {
           <GraphLegend />
         </div>
       )}
+
+      <WeeklyTimelineTable
+        weeklyTimeline={insights?.weeklyTimeline}
+        roadmapItems={displayedRoadmap}
+        budgetHours={budgetHours}
+        initialHoursPerWeek={initialHoursPerWeek ?? overview?.hoursPerWeek ?? 10}
+        initialTargetWeeks={initialTargetWeeks ?? overview?.targetWeeks ?? 12}
+      />
+
+      <ProjectRecommendations
+        projects={projectsList}
+        completedProjectIds={completedProjectIds}
+        onToggleProject={toggleProject}
+      />
+
+      <InterviewPrepPanel
+        interviewPrep={insights?.interviewPrep}
+        checkedChecklistIds={checkedChecklistIds}
+        onToggleChecklistItem={toggleChecklistItem}
+      />
 
       <ReasoningTracePanel reasoningTrace={data.reasoningTrace} />
       {selectedSkill && drawerCtx && (

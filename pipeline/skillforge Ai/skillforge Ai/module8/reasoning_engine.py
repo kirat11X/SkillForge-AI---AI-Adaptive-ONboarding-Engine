@@ -395,31 +395,61 @@ class ReasoningEngine:
                 ),
             )
         elif importance >= 3.0:
-            _append_reason(
-                reasons,
-                _pick_template(
-                    skill,
-                    [
-                        f"builds capability needed for the mapped role (role score: {_score_text(importance)})",
-                        f"required to advance toward the mapped role expectations (role score: {_score_text(importance)})",
-                        f"supports role-level capability for the mapped profession (role score: {_score_text(importance)})",
-                    ],
-                    salt=3,
-                ),
-            )
+            if track_type == "jd_requirement":
+                score_val = jd_requirement_score if jd_requirement_score > 0.0 else importance
+                _append_reason(
+                    reasons,
+                    _pick_template(
+                        skill,
+                        [
+                            f"builds capability needed for the target job description (JD score: {_score_text(score_val)})",
+                            f"required to advance toward the target job description (JD score: {_score_text(score_val)})",
+                            f"supports capability for the target job description (JD score: {_score_text(score_val)})",
+                        ],
+                        salt=3,
+                    ),
+                )
+            else:
+                _append_reason(
+                    reasons,
+                    _pick_template(
+                        skill,
+                        [
+                            f"builds capability needed for the mapped role (role score: {_score_text(importance)})",
+                            f"required to advance toward the mapped role expectations (role score: {_score_text(importance)})",
+                            f"supports role-level capability for the mapped profession (role score: {_score_text(importance)})",
+                        ],
+                        salt=3,
+                    ),
+                )
         elif importance > 0.0:
-            _append_reason(
-                reasons,
-                _pick_template(
-                    skill,
-                    [
-                        f"supports day-to-day capability for the mapped role (role score: {_score_text(importance)})",
-                        f"helps extend the mapped role skill set (role score: {_score_text(importance)})",
-                        f"adds useful coverage for the mapped profession (role score: {_score_text(importance)})",
-                    ],
-                    salt=4,
-                ),
-            )
+            if track_type == "jd_requirement":
+                score_val = jd_requirement_score if jd_requirement_score > 0.0 else importance
+                _append_reason(
+                    reasons,
+                    _pick_template(
+                        skill,
+                        [
+                            f"supports day-to-day capability for the target job description (JD score: {_score_text(score_val)})",
+                            f"helps extend the skill set for the target job description (JD score: {_score_text(score_val)})",
+                            f"adds useful coverage for the target job description (JD score: {_score_text(score_val)})",
+                        ],
+                        salt=4,
+                    ),
+                )
+            else:
+                _append_reason(
+                    reasons,
+                    _pick_template(
+                        skill,
+                        [
+                            f"supports day-to-day capability for the mapped role (role score: {_score_text(importance)})",
+                            f"helps extend the mapped role skill set (role score: {_score_text(importance)})",
+                            f"adds useful coverage for the mapped profession (role score: {_score_text(importance)})",
+                        ],
+                        salt=4,
+                    ),
+                )
 
         remaining_gap = max(effective_gap, direct_gap)
         if candidate_signal <= 0.05 and remaining_gap > 0.0:
@@ -720,7 +750,10 @@ class ReasoningEngine:
         skill = str(item.get("skill") or "").strip().lower()
         gap_entry = self._gap_entry_for_skill(skill)
         jd_score = _as_float(gap_entry.get("jd_score"), default=_as_float(item.get("jd_score"), default=0.0))
+        resume_score = _as_float(gap_entry.get("resume_score"), default=0.0)
+        gap_status = str(gap_entry.get("status") or "").strip().lower()
         candidate_signal = _as_float(item.get("candidate_signal"), default=0.0)
+        effective_signal = max(candidate_signal, resume_score / 10.0 if resume_score > 0.0 else 0.0)
         suppressed_reason = str(item.get("suppressed_reason") or "").strip().lower()
 
         if jd_score >= 5.0:
@@ -728,10 +761,15 @@ class ReasoningEngine:
         elif jd_score >= 3.5:
             _append_reason(reasons, f"it still has meaningful JD importance (score: {_score_text(jd_score)})")
 
-        if candidate_signal <= 0.05:
-            _append_reason(reasons, f"the candidate profile currently shows no prior evidence for it (signal: {_score_text(candidate_signal)})")
-        elif candidate_signal <= 0.2:
-            _append_reason(reasons, f"candidate evidence is still limited at this stage (signal: {_score_text(candidate_signal)})")
+        if effective_signal <= 0.05 and resume_score <= 0.0 and gap_status != "partial_match":
+            _append_reason(reasons, f"the candidate profile currently shows no prior evidence for it (signal: {_score_text(effective_signal)})")
+        elif effective_signal <= 0.2 and resume_score <= 0.0:
+            _append_reason(reasons, f"candidate evidence is still limited at this stage (signal: {_score_text(effective_signal)})")
+        else:
+            _append_reason(
+                reasons,
+                f"candidate already has partial evidence (resume score: {_score_text(resume_score)}), though JD expectation is higher",
+            )
 
         if "not connected" in suppressed_reason:
             _append_reason(reasons, "not selected now because it is not strongly connected to the current learning path")

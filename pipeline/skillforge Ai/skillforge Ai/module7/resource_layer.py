@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
@@ -20,6 +21,28 @@ GENERIC_RESOURCE_TITLES = {
     "official tool documentation",
     "freecodecamp / youtube beginner tutorials",
     "hands-on labs",
+}
+
+SYNTHETIC_PLACEHOLDER_TITLE_RE = re.compile(
+    r"^.+\s+(?:guide|essentials|documentation|learning path|hands-on practice|practical exercises)$",
+    re.I,
+)
+
+FALLBACK_METADATA_ENRICHMENTS: Dict[str, Dict[str, str]] = {
+    "kaggle learn": {"platform": "Kaggle", "url": "https://www.kaggle.com/learn"},
+    "mdn web docs": {"platform": "MDN", "url": "https://developer.mozilla.org/"},
+    "freecodecamp": {"platform": "freeCodeCamp", "url": "https://www.freecodecamp.org/"},
+    "freecodecamp / youtube beginner tutorials": {"platform": "freeCodeCamp", "url": "https://www.freecodecamp.org/"},
+    "postman learning center": {"platform": "Postman", "url": "https://learning.postman.com/"},
+    "owasp resources": {"platform": "OWASP", "url": "https://owasp.org/"},
+    "nist guidance": {"platform": "NIST", "url": "https://csrc.nist.gov/"},
+    "google re:work": {"platform": "Google", "url": "https://rework.withgoogle.com/"},
+    "pmi resources": {"platform": "PMI", "url": "https://www.pmi.org/"},
+    "cloud skill builder": {"platform": "AWS Skill Builder", "url": "https://skillbuilder.aws/"},
+    "official documentation": {"platform": "Official Docs"},
+    "official library documentation": {"platform": "Official Docs"},
+    "official framework documentation": {"platform": "Official Docs"},
+    "official tool documentation": {"platform": "Official Docs"},
 }
 
 
@@ -144,13 +167,34 @@ class LearningResourceLayer:
             return str(payload.get("title") or "").strip()
         return ""
 
+    def _is_synthetic_placeholder(self, item: Mapping[str, Any]) -> bool:
+        title = self._resource_title(item)
+        if not title:
+            return True
+        if item.get("url"):
+            return False
+        if _norm_skill(title) in GENERIC_RESOURCE_TITLES:
+            return True
+        return bool(SYNTHETIC_PLACEHOLDER_TITLE_RE.match(title))
+
+    def _enrich_fallback_item(self, item: Mapping[str, Any]) -> Dict[str, Any]:
+        enriched = dict(item)
+        key = _norm_skill(self._resource_title(enriched))
+        meta = FALLBACK_METADATA_ENRICHMENTS.get(key)
+        if meta:
+            if not enriched.get("platform") and meta.get("platform"):
+                enriched["platform"] = meta["platform"]
+            if not enriched.get("url") and meta.get("url"):
+                enriched["url"] = meta["url"]
+        return enriched
+
     def _is_generic_placeholder_group(self, resources: List[Dict[str, Any]]) -> bool:
         titled = [item for item in resources if self._resource_title(item)]
         if not titled:
             return False
-        return all(_norm_skill(self._resource_title(item)) in GENERIC_RESOURCE_TITLES for item in titled)
+        return all(self._is_synthetic_placeholder(item) for item in titled)
 
-    def _merge_resources(self, *resource_groups: object) -> List[Dict[str, Any]]:
+    def _merge_resources(self, *resource_groups: object, allow_generic_fallbacks: bool = False) -> List[Dict[str, Any]]:
         merged: List[Dict[str, Any]] = []
         seen = set()
 
@@ -163,11 +207,13 @@ class LearningResourceLayer:
                 title = self._resource_title(item)
                 if not title:
                     continue
+                if not allow_generic_fallbacks and self._is_synthetic_placeholder(item):
+                    continue
                 key = _norm_skill(title)
                 if key in seen:
                     continue
                 seen.add(key)
-                merged.append(item)
+                merged.append(self._enrich_fallback_item(item) if allow_generic_fallbacks else item)
 
         return merged
 
@@ -210,7 +256,7 @@ class LearningResourceLayer:
         fallback_list = fallback_resources if isinstance(fallback_resources, list) else []
         fallback_used = False
         if len(merged_resources) < self.minimum_named_resources and fallback_list:
-            merged_resources = self._merge_resources(merged_resources, fallback_list)
+            merged_resources = self._merge_resources(merged_resources, fallback_list, allow_generic_fallbacks=True)
             resource_sources.append(f"dataset_fallback_resources:{fallback_bucket}")
             fallback_used = True
 

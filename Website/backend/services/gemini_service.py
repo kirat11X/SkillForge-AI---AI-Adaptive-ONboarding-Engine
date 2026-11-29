@@ -37,6 +37,20 @@ def _clean_json_response(raw_text: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+def _format_verdict(verdict: str) -> str:
+    cleaned = " ".join(str(verdict or "").replace("_", " ").replace("-", " ").split()).strip()
+    if not cleaned:
+        return "Evaluated"
+    return cleaned.title()
+
+
+def _format_target_role_phrase(target_role: str) -> str:
+    cleaned = " ".join(str(target_role or "").split()).strip()
+    if not cleaned or cleaned.lower() in {"target role", "n/a", "unknown", "none"}:
+        return "the target job description"
+    return f"the target role of {cleaned}"
+
+
 def generate_gemini_summary(
     target_role: str,
     best_fit_role: str,
@@ -47,6 +61,8 @@ def generate_gemini_summary(
     roadmap_steps: List[Dict[str, Any]],
     candidate_skills: List[Dict[str, Any]],
     infer_prerequisites: bool = True,
+    hours_per_week: Optional[int] = None,
+    target_weeks: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Generate an explainable, human-readable summary.
 
@@ -64,12 +80,24 @@ def generate_gemini_summary(
         gaps_phrase = ", ".join(top_gaps) if top_gaps else "specialized role requirements"
 
         prereq_names = [p.get("skill", "") for p in verified_prerequisites[:5] if p.get("skill")]
+        source_domains = list(
+            dict.fromkeys(
+                str(p.get("implied_by") or "").strip()
+                for p in verified_prerequisites
+                if str(p.get("implied_by") or "").strip()
+            )
+        )
         if not infer_prerequisites:
             prereq_msg = ""
         elif prereq_names:
+            domains_phrase = (
+                ", ".join(source_domains[:3])
+                if source_domains
+                else "your demonstrated advanced skills"
+            )
             prereq_msg = (
                 f"Foundational tools ({', '.join(prereq_names)}) have been verified as fulfilled "
-                f"via your demonstrated proficiency in advanced domains (e.g., Machine Learning / AI)."
+                f"via your demonstrated proficiency in {domains_phrase}."
             )
         else:
             prereq_msg = (
@@ -77,12 +105,28 @@ def generate_gemini_summary(
             )
 
         immediate_focus: List[str] = []
-        if top_gaps:
-            immediate_focus.append(f"Focus on bridging the key requirement: {top_gaps[0]}")
-        if len(roadmap_steps) > 0:
-            step_name = roadmap_steps[0].get("skill", "Roadmap Phase 1")
-            immediate_focus.append(f"Execute Milestone 1: {step_name}")
-        immediate_focus.append("Leverage your verified strengths to accelerate through advanced topics")
+        seen_focus: set[str] = set()
+        for idx, step in enumerate(roadmap_steps[:5], start=1):
+            if not isinstance(step, dict):
+                continue
+            skill_name = str(step.get("skill") or "").strip()
+            if not skill_name or skill_name.lower() in seen_focus:
+                continue
+            seen_focus.add(skill_name.lower())
+            phase_label = str(step.get("phase") or f"Phase {idx}").strip()
+            immediate_focus.append(f"Execute {phase_label}: {skill_name}")
+            if len(immediate_focus) >= 3:
+                break
+        if len(immediate_focus) < 3:
+            for gap_name in top_gaps:
+                if gap_name.lower() not in seen_focus:
+                    seen_focus.add(gap_name.lower())
+                    immediate_focus.append(f"Bridge priority requirement: {gap_name}")
+                    if len(immediate_focus) >= 3:
+                        break
+
+        formatted_verdict = _format_verdict(verdict)
+        target_role_phrase = _format_target_role_phrase(target_role)
 
         local_model = "SkillForge Heuristic Engine"
         return {
@@ -97,7 +141,7 @@ def generate_gemini_summary(
             "summary": {
                 "bottom_line": (
                     f"You show strong alignment as a {best_fit_role} (Score: {display_score}%) "
-                    f"evaluating toward the target role of {target_role}. System judgement: {verdict.capitalize()}. "
+                    f"evaluating toward {target_role_phrase}. System judgement: {formatted_verdict}. "
                     f"Key technical foundations are confirmed with targeted upskilling suggested for {gaps_phrase}."
                 ),
                 "prerequisites_acknowledged": prereq_msg,

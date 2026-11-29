@@ -553,6 +553,18 @@ class GraphEngine:
             "specialist",
             "consultant",
             "administrator",
+            "intern",
+            "associate",
+            "fellow",
+            "trainee",
+            "lead",
+            "director",
+            "coordinator",
+            "researcher",
+            "officer",
+            "assistant",
+            "representative",
+            "apprentice",
         )
         skip_lines = {
             "job description",
@@ -563,6 +575,10 @@ class GraphEngine:
             "general summary",
             "essential duties and responsibilities",
         }
+        labeled_title_re = re.compile(
+            r"^(?:job\s*title|position(?:\s*title)?|role(?:\s*title)?|title)\s*[:\-–]\s*(.+)$",
+            re.I,
+        )
 
         for field_name in ("raw_text", "resulting_text"):
             text = self.jd_data.get(field_name)
@@ -572,7 +588,20 @@ class GraphEngine:
             lines = [" ".join(line.split()) for line in text.splitlines()]
             for raw_line in lines[:60]:
                 line = raw_line.strip()
-                normalized = _norm_skill(line)
+                if not line:
+                    continue
+                labeled_match = labeled_title_re.match(line)
+                if labeled_match:
+                    candidate = labeled_match.group(1).strip(" -–:|")
+                    if candidate and candidate.lower() not in {"n/a", "target role", "unknown", "none"} and len(candidate) <= 100:
+                        return candidate if any(ch.isupper() for ch in candidate) else _display_label(candidate)
+
+            for raw_line in lines[:60]:
+                line = raw_line.strip()
+                if not line:
+                    continue
+                line_no_year = re.sub(r"\s+\b20\d{2}\b$", "", line).strip()
+                normalized = _norm_skill(line_no_year)
                 if (
                     not normalized
                     or normalized in skip_lines
@@ -583,10 +612,11 @@ class GraphEngine:
                 ):
                     continue
                 if any(normalized.endswith(f" {suffix}") or normalized == suffix for suffix in role_suffixes):
-                    return _display_label(normalized)
+                    return line_no_year if any(ch.isupper() for ch in line_no_year) else _display_label(normalized)
 
+            suffix_pattern = "|".join(s.capitalize() for s in role_suffixes)
             match = re.search(
-                r"(?im)^\s*([A-Za-z][A-Za-z/&+\- ]{2,80}?(?:Engineer|Developer|Analyst|Scientist|Architect|Manager|Specialist|Consultant|Administrator))\s*$",
+                rf"(?im)^\s*([A-Za-z][A-Za-z/&+\- ]{{2,80}}?(?:{suffix_pattern}))(?:\s+20\d{{2}})?\s*$",
                 text,
             )
             if match:
@@ -738,10 +768,16 @@ class GraphEngine:
         )
         return [item["skill"] for item in ranked[:limit]]
 
-    def _build_relevant_subgraph(self, focus_skills: Iterable[str], support_skills: Iterable[str] = ()) -> nx.DiGraph:
+    def _build_relevant_subgraph(
+        self,
+        focus_skills: Iterable[str],
+        support_skills: Iterable[str] = (),
+        allowed_matched_skills: Iterable[str] = (),
+    ) -> nx.DiGraph:
         relevant: Set[str] = set()
         focus_skill_list = [skill for skill in _dedupe(focus_skills) if skill]
         support_skill_list = [skill for skill in _dedupe(support_skills) if skill]
+        matched_skill_set = {skill for skill in allowed_matched_skills if skill}
 
         for skill in focus_skill_list:
             if skill not in self.G:
@@ -750,17 +786,21 @@ class GraphEngine:
                 self.G.nodes[skill]["resources"] = self._get_resources(skill)
             relevant.add(skill)
 
+        for skill in matched_skill_set:
+            if skill in self.G:
+                relevant.add(skill)
+
         if support_skill_list:
             path_backed_focus: Set[str] = set()
             for support in support_skill_list:
                 if support not in self.G:
                     continue
-                relevant.add(support)
                 for focus_skill in focus_skill_list:
                     if focus_skill not in self.G:
                         continue
                     if not nx.has_path(self.G, support, focus_skill):
                         continue
+                    relevant.add(support)
                     relevant.update(nx.shortest_path(self.G, support, focus_skill))
                     path_backed_focus.add(focus_skill)
 
@@ -1044,12 +1084,20 @@ class GraphEngine:
         top_role_payload: Optional[Mapping[str, Any]] = None,
         support_skills: Iterable[str] = (),
         suppressed_targets: Optional[List[Dict[str, Any]]] = None,
+        allowed_matched_skills: Iterable[str] = (),
     ) -> Dict[str, Any]:
         focus_skills = set(self._select_focus_skills(direct_targets, limit=focus_limit))
         support_skill_list = _dedupe(
             [self._canonical_skill(skill) for skill in support_skills if self._canonical_skill(skill)]
         )
-        subgraph = self._build_relevant_subgraph(focus_skills, support_skill_list)
+        matched_skill_list = _dedupe(
+            [self._canonical_skill(skill) for skill in allowed_matched_skills if self._canonical_skill(skill)]
+        )
+        subgraph = self._build_relevant_subgraph(
+            focus_skills,
+            support_skill_list,
+            allowed_matched_skills=matched_skill_list,
+        )
 
         roadmap_items: List[Dict[str, Any]] = []
         for skill in subgraph.nodes():
@@ -1189,6 +1237,16 @@ class GraphEngine:
             min_keep=3,
         )
 
+        jd_matched_skills = [
+            self._canonical_skill(raw_skill)
+            for raw_skill, payload in self.gap_data.items()
+            if not str(raw_skill).startswith("__")
+            and isinstance(payload, Mapping)
+            and _as_float(payload.get("jd_score"), 0.0) > 0.0
+            and _as_float(payload.get("resume_score"), 0.0) > 0.0
+            and self._canonical_skill(raw_skill)
+        ]
+
         jd_track = self._build_track(
             track_type="jd_requirement",
             direct_targets=filtered_jd_targets or raw_jd_targets,
@@ -1201,6 +1259,7 @@ class GraphEngine:
             top_role_payload=top_role_payload,
             support_skills=jd_support_skills,
             suppressed_targets=suppressed_jd_targets,
+            allowed_matched_skills=jd_matched_skills,
         )
 
         profession_tracks: List[Dict[str, Any]] = []

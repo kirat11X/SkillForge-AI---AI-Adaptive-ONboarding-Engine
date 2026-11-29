@@ -119,6 +119,8 @@ def optimize_roadmap_pckp(
     budget_hours: float,
     excluded_skills: Optional[Iterable[str]] = None,
     completed_skills: Optional[Iterable[str]] = None,
+    total_gap_value: Optional[float] = None,
+    gap_data: Optional[Mapping[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Solve exact Precedence-Constrained Knapsack (PCKP) via HiGHS MILP."""
     t0 = time.perf_counter()
@@ -258,8 +260,23 @@ def optimize_roadmap_pckp(
 
     used_hours = round(float(sum(hours_arr[idx] for idx in selected_indices)), 2)
     total_val = float(np.sum(np.maximum(0.0, values_arr)))
+    item_total_gap_val = max(
+        (float(it.get("total_gap_value") or it.get("totalGapValue") or 0.0) for it in active_items),
+        default=0.0,
+    )
+    jd_gap_total_val = 0.0
+    if isinstance(gap_data, Mapping):
+        for sk, details in gap_data.items():
+            if str(sk).startswith("__") or not isinstance(details, Mapping):
+                continue
+            gap_s = float(details.get("gap_score", 0.0) or 0.0)
+            if gap_s <= 0.0:
+                continue
+            jd_s = float(details.get("jd_score", 1.0) or 1.0)
+            jd_gap_total_val += max(0.1, gap_s * max(0.1, jd_s))
+    denominator = max(total_val, float(total_gap_value or 0.0), item_total_gap_val, jd_gap_total_val)
     selected_val = float(sum(max(0.0, values_arr[idx]) for idx in selected_indices))
-    coverage_gain = round(selected_val / total_val, 4) if total_val > 0 else 0.0
+    coverage_gain = round(min(1.0, selected_val / denominator), 4) if denominator > 0 else 0.0
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
     return {

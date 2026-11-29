@@ -140,6 +140,43 @@ DOMAIN_IMPLIED_PREREQUISITES: Dict[str, List[str]] = {
         "sql",
         "rest api",
     ],
+    "spring boot": [
+        "java",
+    ],
+    "gin": [
+        "go",
+    ],
+}
+
+LANGUAGE_AGNOSTIC_SOURCES = {
+    "apis",
+    "rest api",
+    "http",
+    "sql",
+    "docker",
+    "kubernetes",
+    "linux",
+    "git",
+    "ci/cd",
+    "microservices",
+    "graphql",
+}
+
+PROGRAMMING_LANGUAGES = {
+    "java",
+    "python",
+    "go",
+    "javascript",
+    "typescript",
+    "c",
+    "c++",
+    "c#",
+    "ruby",
+    "rust",
+    "php",
+    "scala",
+    "kotlin",
+    "swift",
 }
 
 
@@ -232,6 +269,8 @@ def infer_implied_prerequisites(
             lengths = nx.single_source_shortest_path_length(graph.reverse(copy=False), source_skill)
             for anc, dist in lengths.items():
                 if dist >= 1 and anc != source_skill:
+                    if source_skill in LANGUAGE_AGNOSTIC_SOURCES and anc in PROGRAMMING_LANGUAGES:
+                        continue
                     prev = prereq_hops.get(anc)
                     if prev is None or dist < prev:
                         prereq_hops[anc] = int(dist)

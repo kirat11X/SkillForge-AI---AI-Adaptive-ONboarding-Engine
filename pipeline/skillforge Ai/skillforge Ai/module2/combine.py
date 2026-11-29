@@ -29,6 +29,8 @@ HARD_CONTEXT_WEIGHTS = {
     "skills": 2.0,
     "project": 5.5,
     "experience": 7.0,
+    "leadership": 4.5,
+    "leadership_roles": 4.5,
     "education": 1.0,
     "general": 1.0,
     "other": 1.0,
@@ -39,10 +41,28 @@ SOFT_CONTEXT_WEIGHTS = {
     "skills": 1.0,
     "project": 2.0,
     "experience": 2.5,
+    "leadership": 2.5,
+    "leadership_roles": 2.5,
     "education": 0.5,
     "general": 0.5,
     "other": 0.5,
     "unknown": 0.5,
+}
+
+SOFT_SKILL_NAMES = {
+    "curiosity",
+    "organization",
+    "attention to detail",
+    "problem solving",
+    "adaptability",
+    "communication",
+    "leadership",
+    "teamwork",
+    "collaboration",
+    "strategy",
+    "branding",
+    "management",
+    "logistics",
 }
 
 # Skill-type preference multipliers.
@@ -60,12 +80,16 @@ HARD_CONTEXT_BONUS = {
     "skills": 0.5,
     "project": 1.0,
     "experience": 2.0,
+    "leadership": 1.0,
+    "leadership_roles": 1.0,
 }
 
 SOFT_CONTEXT_BONUS = {
     "skills": 0.25,
     "project": 0.5,
     "experience": 0.75,
+    "leadership": 0.75,
+    "leadership_roles": 0.75,
 }
 
 NUMBER_WORDS = {
@@ -517,7 +541,13 @@ def _build_final_scores(
         source_multiplier = 1.15 if in_both_sources else 0.75
 
         category_raw = str(item.get("category", "") or "").strip().lower()
-        is_soft_skill = "soft" in category_raw
+        taxonomy_raw = str(item.get("taxonomy_category", "") or "").strip().lower()
+        is_soft_skill = (
+            skill.strip().lower() in SOFT_SKILL_NAMES
+            or "soft" in category_raw
+            or taxonomy_raw == "soft skills"
+        )
+        effective_category = "soft_skill" if is_soft_skill else (item["category"] or "hard_skill")
         skill_type_multiplier = SOFT_SKILL_MULTIPLIER if is_soft_skill else HARD_SKILL_MULTIPLIER
 
         strength = _experience_strength(
@@ -539,7 +569,7 @@ def _build_final_scores(
             "mentions": mentions,
             "contexts": contexts,
             "evidence": item["evidence"],
-            "category": item["category"] or "hard_skill",
+            "category": effective_category,
             "taxonomy_category": item["taxonomy_category"] or "uncategorized",
             "sub_category": item["sub_category"] or "General",
             "strength_breakdown": strength,

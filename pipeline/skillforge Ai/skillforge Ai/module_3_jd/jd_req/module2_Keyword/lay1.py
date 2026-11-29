@@ -11,8 +11,19 @@ from typing import Dict, List, Any, Set, Tuple
 # -----------------------------
 SOFT_SKILLS = {
     "leadership", "communication", "teamwork", "strategy",
-    "branding", "management", "logistics", "collaboration"
+    "branding", "management", "logistics", "collaboration",
+    "curiosity", "organization", "attention to detail",
+    "problem solving", "adaptability",
 }
+
+SHORT_SKILL_BOUNDARY_RE = re.compile(r"[\w+#.-]")
+CORPORATE_ORG_PREFIX_RE = re.compile(
+    r"\b(?:global|our|the|an|a|this|that|your|their|its|each|every|any|"
+    r"community|student|non-?profit|large|small|entire|whole|parent|host|"
+    r"partner|client|external|internal|matrix|research|financial|leading|"
+    r"public|private|cross-functional|international|modern|growing)\s*$"
+)
+CORPORATE_ORG_SUFFIX_RE = re.compile(r"^(?:'s|’s|\s+(?:of|that|which|to|for|in|across|with)\b)")
 
 
 # -----------------------------
@@ -122,7 +133,10 @@ def extract_matches(text: str, skills: Set[str], term_to_canonical: Dict[str, st
     matches = []
     seen = set()
 
-    token_spans = [(m.group(0), m.start(), m.end()) for m in re.finditer(r"\b[\w\-\+\.]+\b", text)]
+    token_spans = [
+        (m.group(0), m.start(), m.end())
+        for m in re.finditer(r"[\w]+(?:[+#]+|(?:[.-][\w]+)+)?", text)
+    ]
     if not token_spans:
         return matches
 
@@ -144,6 +158,23 @@ def extract_matches(text: str, skills: Set[str], term_to_canonical: Dict[str, st
             canonical = term_to_canonical.get(phrase, phrase)
             start = token_spans[i][1]
             end = token_spans[j - 1][2]
+
+            if len(phrase) <= 2 or canonical in {"c", "r", "go"}:
+                if start > 0 and SHORT_SKILL_BOUNDARY_RE.match(text[start - 1]):
+                    continue
+                if end < len(text) and SHORT_SKILL_BOUNDARY_RE.match(text[end]):
+                    continue
+
+            if phrase == "teams" or canonical == "teams":
+                if i == 0 or norm_tokens[i - 1] not in {"microsoft", "ms"}:
+                    continue
+
+            if phrase == "organization" or canonical == "organization":
+                prefix_window = text[max(0, start - 40):start].lower()
+                suffix_window = text[end:min(len(text), end + 20)].lower()
+                if CORPORATE_ORG_PREFIX_RE.search(prefix_window) or CORPORATE_ORG_SUFFIX_RE.search(suffix_window):
+                    continue
+
             dedupe_key = (canonical, start, end)
             if dedupe_key in seen:
                 continue
@@ -179,7 +210,7 @@ def build_output(text: str, matches: List[Dict], skill_to_category: Dict, skill_
                 "source": ["keyword"],
                 "mentions": 0,
                 "contexts": set(),
-                "category": "soft_skill" if skill in SOFT_SKILLS else "hard_skill",
+                "category": "soft_skill" if (skill in SOFT_SKILLS or str(category).strip().lower() == "soft skills") else "hard_skill",
                 "taxonomy_category": category,
                 "sub_category": sub_category,
                 "sections": set()

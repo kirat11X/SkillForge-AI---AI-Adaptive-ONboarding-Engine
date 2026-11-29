@@ -118,7 +118,7 @@ def analyze_resume(
     mapping_data = _pick_dict(result, "mapping_data", "mapping", "profession_mapping", "module_5")
     roadmap_data = _pick_dict(result, "roadmap_data", "roadmap", "adaptive_path", "module_6")
     resources_data = _pick_dict(result, "resources_data", "resources", "learning_resources", "module_7")
-    resume_skill_data = _pick_dict(result, "resume_skill_data", "resume_skills", "module_2")
+    resume_skill_data = _pick_dict(result, "resume_combined", "resume_skill_data", "resume_skills", "module_2")
     reasoning_data = _pick_dict(result, "reasoning_data", "reasoning", "reasoning_trace", "module_8")
 
     critical_gaps = []
