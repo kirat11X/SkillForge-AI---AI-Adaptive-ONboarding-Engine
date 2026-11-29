@@ -1,11 +1,12 @@
-import json
 import importlib.util
-import os
-import uuid
+import re
+import sys
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 
 from ..utils.parser import build_structured_response
+from .gemini_service import generate_gemini_summary
 
 
 def _find_workspace_root() -> Path:
@@ -19,51 +20,56 @@ def _find_workspace_root() -> Path:
 
 
 WORKSPACE_ROOT = _find_workspace_root()
-WEBSITE_DIR = WORKSPACE_ROOT / "Website"
-BACKEND_DIR = WEBSITE_DIR / "backend"
 PIPELINE_DIR = WORKSPACE_ROOT / "pipeline"
-PIPELINE_OUTPUT_DIR = PIPELINE_DIR / "output"
-DEFAULT_JD_CANDIDATES = (
-    PIPELINE_DIR / "System Software Engineer.pdf",
-    PIPELINE_DIR / "Machine-Learning-Engineer.pdf",
-)
-DEFAULT_JD_PATH = next((path for path in DEFAULT_JD_CANDIDATES if path.exists()), DEFAULT_JD_CANDIDATES[0])
-TEMP_UPLOADS_DIR = BACKEND_DIR / "uploads"
+INPROCESS_PIPELINE_PATH = PIPELINE_DIR / "skillforge Ai" / "skillforge Ai" / "inprocess_pipeline.py"
 
 
-def _clear_previous_outputs() -> None:
-    if not PIPELINE_OUTPUT_DIR.exists():
-        return
-    for path in PIPELINE_OUTPUT_DIR.rglob("*"):
-        if path.is_file():
-            path.unlink()
+def _sanitize_name(name: str) -> str:
+    base_name = Path(name or "").name
+    sanitized = re.sub(r"[^A-Za-z0-9._-]", "_", base_name).strip("._")
+    return sanitized or "upload"
 
 
-def _read_json(path: Path) -> dict:
-    if not path.exists():
-        raise RuntimeError(f"Expected output file not found: {path}")
-    with path.open("r", encoding="utf-8") as file:
-        return json.load(file)
-
-
-def _load_run_pipeline():
-    pipeline_script = PIPELINE_DIR / "run_pipeline.py"
-    if not pipeline_script.exists():
-        raise RuntimeError(f"Pipeline script not found: {pipeline_script}")
-    spec = importlib.util.spec_from_file_location("artpark_run_pipeline", pipeline_script)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("Could not load pipeline module spec.")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    run_pipeline = getattr(module, "run_pipeline", None)
-    if run_pipeline is None:
-        raise RuntimeError("run_pipeline function not found in run_pipeline.py")
-    return run_pipeline
+def _pick_dict(payload: dict, *keys: str) -> dict:
+    for key in keys:
+        value = payload.get(key)
+        if isinstance(value, dict):
+            return value
+    return {}
 
 
 @lru_cache(maxsize=1)
-def _get_run_pipeline():
-    return _load_run_pipeline()
+def _get_inprocess_module():
+    if not INPROCESS_PIPELINE_PATH.exists():
+        raise RuntimeError(f"In-process pipeline module not found: {INPROCESS_PIPELINE_PATH}")
+
+    pipeline_pkg_dir = str(INPROCESS_PIPELINE_PATH.parent)
+    if pipeline_pkg_dir not in sys.path:
+        sys.path.insert(0, pipeline_pkg_dir)
+
+    spec = importlib.util.spec_from_file_location("skillforge_inprocess_pipeline", INPROCESS_PIPELINE_PATH)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Could not load in-process pipeline module spec.")
+
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def warm_up_pipeline() -> None:
+    module = _get_inprocess_module()
+    warm_up = getattr(module, "warm_up_resources", None)
+    if warm_up is None:
+        raise RuntimeError("warm_up_resources function not found in inprocess_pipeline.py")
+    warm_up()
+
+
+def _get_run_pipeline_inprocess():
+    module = _get_inprocess_module()
+    run_fn = getattr(module, "run_pipeline_inprocess", None)
+    if run_fn is None:
+        raise RuntimeError("run_pipeline_inprocess function not found in inprocess_pipeline.py")
+    return run_fn
 
 
 def analyze_resume(
@@ -71,49 +77,108 @@ def analyze_resume(
     file_bytes: bytes,
     jd_filename: str | None = None,
     jd_file_bytes: bytes | None = None,
+    jd_text: str | None = None,
+    infer_prerequisites: bool = True,
+    excluded_prerequisites: list[str] | None = None,
 ) -> dict:
-    if jd_file_bytes is None and not DEFAULT_JD_PATH.exists():
-        raise RuntimeError(f"Default job description not found: {DEFAULT_JD_PATH}")
+    clean_jd_text = jd_text.strip() if jd_text and jd_text.strip() else None
+    mode = "jd_comparison" if (jd_file_bytes is not None or clean_jd_text is not None) else "resume_only"
 
-    TEMP_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
-    unique_name = f"{uuid.uuid4().hex}_{filename}"
-    upload_path = TEMP_UPLOADS_DIR / unique_name
-    upload_path.write_bytes(file_bytes)
-    jd_upload_path: Path | None = None
-    if jd_file_bytes is not None and jd_filename:
-        jd_unique_name = f"{uuid.uuid4().hex}_{jd_filename}"
-        jd_upload_path = TEMP_UPLOADS_DIR / jd_unique_name
-        jd_upload_path.write_bytes(jd_file_bytes)
-    jd_path = jd_upload_path or DEFAULT_JD_PATH
-
-    old_cwd = Path.cwd()
+    safe_filename = _sanitize_name(filename)
+    temp_dir = tempfile.TemporaryDirectory(prefix="skillforge_req_")
     try:
-        _clear_previous_outputs()
-        os.chdir(PIPELINE_DIR)
-        run_pipeline = _get_run_pipeline()
-        run_pipeline(str(upload_path), str(jd_path), "output")
-    except Exception as exc:  # pragma: no cover - surfaced through API
-        raise RuntimeError(f"Pipeline execution failed: {exc}") from exc
-    finally:
-        os.chdir(old_cwd)
-        if upload_path.exists():
-            upload_path.unlink()
-        if jd_upload_path and jd_upload_path.exists():
-            jd_upload_path.unlink()
+        temp_root = Path(temp_dir.name)
+        upload_path = temp_root / f"resume_{safe_filename}"
+        upload_path.write_bytes(file_bytes)
 
-    gap_data = _read_json(PIPELINE_OUTPUT_DIR / "module_4" / "gapengine_output.json")
-    mapping_data = _read_json(PIPELINE_OUTPUT_DIR / "module_5" / "profession_mapping_output.json")
-    roadmap_data = _read_json(PIPELINE_OUTPUT_DIR / "module_6" / "adaptive_path_output.json")
-    resources_data = _read_json(PIPELINE_OUTPUT_DIR / "module_7" / "learning_resources_output.json")
-    resume_skill_data = _read_json(
-        PIPELINE_OUTPUT_DIR / "resume" / "module_2" / "Module_2_combined.json"
+        jd_upload_path: Path | None = None
+        if jd_file_bytes is not None and jd_filename:
+            safe_jd_filename = _sanitize_name(jd_filename)
+            jd_upload_path = temp_root / f"jd_{safe_jd_filename}"
+            jd_upload_path.write_bytes(jd_file_bytes)
+
+        try:
+            run_pipeline_inprocess = _get_run_pipeline_inprocess()
+            result = run_pipeline_inprocess(
+                resume_path=str(upload_path),
+                jd_path=str(jd_upload_path) if jd_upload_path is not None else None,
+                jd_text=clean_jd_text,
+                infer_prerequisites=infer_prerequisites,
+                excluded_prerequisites=excluded_prerequisites,
+            )
+        except Exception as exc:  # pragma: no cover - surfaced through API
+            raise RuntimeError(f"Pipeline execution failed: {exc}") from exc
+    finally:
+        temp_dir.cleanup()
+
+    if not isinstance(result, dict):
+        raise RuntimeError("In-process pipeline returned an unexpected response type.")
+
+    gap_data = _pick_dict(result, "gap_data", "gap", "module_4")
+    mapping_data = _pick_dict(result, "mapping_data", "mapping", "profession_mapping", "module_5")
+    roadmap_data = _pick_dict(result, "roadmap_data", "roadmap", "adaptive_path", "module_6")
+    resources_data = _pick_dict(result, "resources_data", "resources", "learning_resources", "module_7")
+    resume_skill_data = _pick_dict(result, "resume_skill_data", "resume_skills", "module_2")
+    reasoning_data = _pick_dict(result, "reasoning_data", "reasoning", "reasoning_trace", "module_8")
+
+    critical_gaps = []
+    for skill, details in gap_data.items():
+        if not skill.startswith("__") and isinstance(details, dict):
+            if details.get("action") == "top priority":
+                critical_gaps.append({"name": skill, "gapScore": details.get("gap_score", 0)})
+
+    candidate_skills = []
+    for skill, details in resume_skill_data.items():
+        if not skill.startswith("__") and isinstance(details, dict):
+            candidate_skills.append({"name": skill, "score": details.get("resulting_score", 0)})
+    candidate_skills.sort(key=lambda x: x["score"], reverse=True)
+
+    top_roles = mapping_data.get("top_roles", [])
+    best_fit = top_roles[0] if top_roles else {}
+
+    if mode == "resume_only":
+        target_role = "Career Discovery (Resume-Only)"
+        prof_resources = resources_data.get("profession_resources") or []
+        first_prof_items = (
+            prof_resources[0].get("items", [])
+            if prof_resources and isinstance(prof_resources[0], dict)
+            else []
+        )
+        roadmap_steps = first_prof_items or roadmap_data.get("roadmap_details", [])
+    else:
+        target_role = roadmap_data.get("target_jd_role") or "Target Role"
+        roadmap_steps = (
+            resources_data.get("jd_requirement_resources", {}).get("items", [])
+            or roadmap_data.get("roadmap_details", [])
+        )
+
+    verdict = (
+        reasoning_data.get("jd_qualification_assessment", {}).get("verdict")
+        or ("Career Discovery" if mode == "resume_only" else "Evaluated")
+    )
+
+    gemini_summary = generate_gemini_summary(
+        target_role=target_role,
+        best_fit_role=best_fit.get("role", "Candidate Profile"),
+        best_fit_score=best_fit.get("score", 0.0),
+        verdict=verdict,
+        critical_gaps=critical_gaps,
+        verified_prerequisites=roadmap_data.get("verified_prerequisites", []),
+        roadmap_steps=roadmap_steps,
+        candidate_skills=candidate_skills,
+        infer_prerequisites=infer_prerequisites,
     )
 
     return build_structured_response(
-        filename=filename,
+        filename=safe_filename,
         gap_data=gap_data,
         mapping_data=mapping_data,
         roadmap_data=roadmap_data,
         resources_data=resources_data,
         resume_skill_data=resume_skill_data,
+        gemini_summary=gemini_summary,
+        reasoning_data=reasoning_data,
+        mode=mode,
+        infer_prerequisites=infer_prerequisites,
+        excluded_prerequisites=excluded_prerequisites or [],
     )
