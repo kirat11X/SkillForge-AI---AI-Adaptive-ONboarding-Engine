@@ -114,7 +114,7 @@ Input:
 - Resume PDF
 
 Core approach:
-- Uses `PyMuPDF` + fallback `pdfplumber`
+- Uses `pypdf` + `pdfplumber` (and `python-docx` with `iter_inner_content()` + DrawingML text box extraction)
 - Heading-aware section splitting (`skills`, `projects`, `experience`, `education`, etc.)
 - Hyperlink extraction and table extraction
 
@@ -580,14 +580,17 @@ This project presents an AI-driven, adaptive onboarding engine that transforms s
 
 ## Current Implementation Status
 
-- Module 1: Resume parser (PyMuPDF + pdfplumber fallback)
-- Module 2: Resume skill extraction (keyword Layer A + semantic Layer B)
-- Module 3: JD parser + requirement weighting (mandatory/required/preferred detection)
-- Module 4: Gap extraction (resume vs JD comparison)
-- Module 5: Profession mapping (O*NET-inspired cosine similarity)
-- Module 6: Adaptive path with skill dependency graph (NetworkX)
-- Module 7: Learning resource layer (static JSON + curated attachment)
-- Module 8: Reasoning trace generator (auto-generate "why" text for each recommendation)
+- In-process 8-module pipeline (`inprocess_pipeline.py`) with singleton `all-MiniLM-L6-v2` + `.npz` canonical 1,575-skill taxonomy cache (~1.4s per request)
+- Module 1: Resume parser (`pypdf` + `pdfplumber` + `python-docx` with Zip-Slip/ZIP-bomb upload hardening)
+- Module 2: Resume skill extraction (keyword Layer A + semantic Layer B + calendar-union FTE experience estimation)
+- Module 3: JD parser + non-saturating requirement weighting (mandatory/required/preferred + local years)
+- Module 4: Gap extraction (`direct_gap_score` & `adjusted_gap_score`, resume vs JD comparison)
+- Module 5: Profession mapping (O*NET-inspired cosine similarity across 57+ roles)
+- Module 6: Adaptive path with skill dependency graph (`NetworkX`) + exact PCKP time-budget MILP solver (`scipy.optimize.milp` via `POST /reoptimize`)
+- Module 7: Learning resource layer (1,717+ curated resources with platform, duration, free/paid, and verified `https://` URLs)
+- Module 8: Reasoning trace generator + local-first AI Career Advisor (`AI_ADVISOR_PROVIDER=local` default, optional `google-genai` `gemini-3.5-flash-lite` with EU AI Act Art. 50 provenance)
+- Frontend: React 19 + Vite interactive layered DAG (`@xyflow/react` + `elkjs`), Skill Inspector Drawer, Track Switcher, and Study Budget slider
+- Deployment & Tests: `Dockerfile.cloudrun` (Google Cloud Run), `Dockerfile.space` (HF Spaces), `HOSTING.md`, and 38-test `pytest` suite + CI workflow
 
 ## Known Limitations:
 

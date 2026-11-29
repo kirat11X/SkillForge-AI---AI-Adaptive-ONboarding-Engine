@@ -106,7 +106,7 @@ Input:
 - Resume PDF
 
 Core approach:
-- Uses `PyMuPDF` + fallback `pdfplumber`
+- Uses `pypdf` + `pdfplumber` + `python-docx`
 - Heading-aware section splitting (`skills`, `projects`, `experience`, `education`, etc.)
 - Hyperlink extraction and table extraction
 
@@ -382,7 +382,7 @@ python run_pipeline.py
 ```
 
 Default pipeline inputs in `run_pipeline.py`:
-- Resume: `Arnav_Sachdeva_SWE_Intern_Resume.pdf`
+- Resume: `main_Resume-2.pdf`
 - JD: `System Software Engineer.pdf`
 
 Main generated outputs:
@@ -435,7 +435,7 @@ This project presents an AI-driven, adaptive onboarding engine that transforms s
 
 ## Current Implementation Status
 
-- Module 1: Resume parser (PyMuPDF + pdfplumber fallback)
+- Module 1: Resume parser (`pypdf` + `pdfplumber` + `python-docx`)
 - Module 2: Resume skill extraction (keyword Layer A + semantic Layer B)
 - Module 3: JD parser + requirement weighting (mandatory/required/preferred detection)
 - Module 4: Gap extraction (resume vs JD comparison)

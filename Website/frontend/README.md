@@ -1,16 +1,22 @@
-# React + Vite
+# SkillForge AI Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite UI for the SkillForge AI Adaptive Onboarding Engine.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Resume & JD Upload (`UploadCard.jsx`)**: Upload `.pdf` / `.docx` resumes and optional `.pdf` / `.docx` or pasted job descriptions, with toggleable implied-prerequisite inference.
+- **Interactive Layered DAG (`RoadmapDag.jsx`)**: Left-to-right Phase 1 → Phase N dependency graph computed with `elkjs` and rendered with `@xyflow/react`.
+- **Track Switcher & Time-Budget Optimizer (`ResultsDashboard.jsx`)**: Switch between the Target JD Roadmap and Top 3 Mapped Professions, adjust the Study Budget slider (`10h–120h`), and mark skills as known to re-solve the phased roadmap in real time via `POST /reoptimize`.
+- **Skill Inspector Drawer (`SkillInspectorDrawer.jsx`)**: Click any DAG node or Skill Table row to inspect resume evidence snippets, Direct vs. Growth-Adjusted gap scores, Module 8 reasoning, and Module 7 learning resources.
+- **AI Career Advisor Provenance**: Displays local heuristic vs. Gemini provenance (`provenance`, `modelUsed`, `advisoryNotice`).
 
-## React Compiler
+## Scripts
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install
+npm run dev     # starts Vite dev server with /api proxy -> http://127.0.0.1:8000
+npm run lint    # ESLint check
+npm run build   # production bundle -> dist/
+```
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Set `VITE_API_URL` (see `.env.example`) when deploying to Vercel against a remote Cloud Run / HF Space backend.
