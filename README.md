@@ -390,7 +390,7 @@ python run_pipeline.py
 ```
 
 Default pipeline inputs in `run_pipeline.py`:
-- Resume: `Arnav_Sachdeva_SWE_Intern_Resume.pdf`
+- Resume: `main_Resume-2.pdf`
 - JD: `System Software Engineer.pdf`
 
 Main generated outputs:

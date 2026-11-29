@@ -1,4 +1,14 @@
 .venv/
+**/__pycache__/
 __pycache__/
+**/.cache/
+.cache/
+*.py[cod]
 *.pyc
+.pytest_cache/
 node_modules/
+Website/frontend/dist/
+.env
+.env.*
+!.env.example
+Website/backend/uploads/*

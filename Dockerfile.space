@@ -1,0 +1,37 @@
+# Hugging Face Space (Docker SDK, free CPU basic): the FastAPI backend + pipeline on port 7860.
+# On the Space this file must be named `Dockerfile`; hf-space/stage.sh copies it over for you.
+# Local test from the repo root:  docker build -f Dockerfile.space -t skillforge-space .
+FROM python:3.11-slim
+
+# Spaces run the container as uid 1000, so everything that is written at runtime must belong to it.
+RUN useradd -m -u 1000 user
+USER user
+ENV HOME=/home/user \
+    PATH=/home/user/.local/bin:$PATH \
+    HF_HOME=/home/user/.cache/huggingface \
+    PYTHONUNBUFFERED=1 \
+    TOKENIZERS_PARALLELISM=false
+WORKDIR /home/user/app
+
+# CPU-only torch keeps the image small; all-MiniLM-L6-v2 is tiny and runs fine on CPU.
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+
+COPY --chown=user Website/backend/requirements.txt Website/backend/requirements.txt
+COPY --chown=user ["pipeline/skillforge Ai/skillforge Ai/requirements.txt", "pipeline-requirements.txt"]
+RUN pip install --no-cache-dir -r Website/backend/requirements.txt -r pipeline-requirements.txt
+
+# Bake the embedding model into the image, then stay offline at runtime.
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
+ENV HF_HUB_OFFLINE=1
+
+COPY --chown=user Website/backend Website/backend
+COPY --chown=user pipeline pipeline
+ENV SKILLFORGE_CACHE_DIR=/home/user/app/.cache
+RUN mkdir -p Website/backend/uploads pipeline/output /home/user/app/.cache && \
+    python -c "import sys; sys.path.insert(0, 'pipeline/skillforge Ai/skillforge Ai'); from inprocess_pipeline import warm_up_resources; warm_up_resources()"
+
+# Browser origins allowed to call the API (set as a Space variable): "https://your-app.vercel.app"
+ENV ALLOWED_ORIGINS="*"
+
+EXPOSE 7860
+CMD ["uvicorn", "backend.main:app", "--app-dir", "Website", "--host", "0.0.0.0", "--port", "7860"]

@@ -1,0 +1,6 @@
+Data Analyst
+Qualifications & Skills:
+- Experience: 2-4 years of professional experience as a Data Analyst.
+- Advanced proficiency in SQL.
+- Working knowledge of Python (Pandas, NumPy) or R for data analysis and statistics.
+- Hands-on experience with Tableau or Power BI for dashboards and data visualization.

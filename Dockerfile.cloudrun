@@ -1,0 +1,47 @@
+# Multi-stage lean container for Google Cloud Run (honors $PORT, default 8080).
+# Build: docker build -f Dockerfile.cloudrun -t skillforge-cloudrun .
+# Run:   docker run --rm -p 8080:8080 skillforge-cloudrun
+
+FROM python:3.11-slim AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN python -m venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH
+
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+COPY Website/backend/requirements.txt /tmp/backend-requirements.txt
+COPY ["pipeline/skillforge Ai/skillforge Ai/requirements.txt", "/tmp/pipeline-requirements.txt"]
+RUN pip install --no-cache-dir -r /tmp/backend-requirements.txt -r /tmp/pipeline-requirements.txt
+
+FROM python:3.11-slim
+
+RUN useradd -m -u 1000 appuser
+USER appuser
+
+ENV HOME=/home/appuser \
+    PATH=/opt/venv/bin:$PATH \
+    HF_HOME=/home/appuser/.cache/huggingface \
+    SKILLFORGE_CACHE_DIR=/home/appuser/app/.cache \
+    PYTHONUNBUFFERED=1 \
+    TOKENIZERS_PARALLELISM=false \
+    PORT=8080 \
+    ALLOWED_ORIGINS="*"
+
+WORKDIR /home/appuser/app
+
+COPY --from=builder /opt/venv /opt/venv
+
+# Pre-bake all-MiniLM-L6-v2 before enabling offline mode.
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
+ENV HF_HUB_OFFLINE=1
+
+COPY --chown=appuser Website/backend Website/backend
+COPY --chown=appuser pipeline pipeline
+
+RUN mkdir -p Website/backend/uploads pipeline/output /home/appuser/app/.cache && \
+    python -c "import sys; sys.path.insert(0, 'pipeline/skillforge Ai/skillforge Ai'); from inprocess_pipeline import warm_up_resources; warm_up_resources()"
+
+EXPOSE 8080
+CMD ["sh", "-c", "uvicorn backend.main:app --app-dir Website --host 0.0.0.0 --port ${PORT:-8080}"]

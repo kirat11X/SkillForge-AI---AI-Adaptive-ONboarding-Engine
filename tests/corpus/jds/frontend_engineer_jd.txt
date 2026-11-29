@@ -1,0 +1,5 @@
+Frontend Engineer (React / TypeScript)
+Qualifications & Skills:
+- Experience: 3+ years of professional frontend development experience with React.
+- Strong proficiency in TypeScript, JavaScript, HTML5, and CSS3.
+- Experience with Redux, Tailwind CSS, REST APIs, GraphQL, Vite, Webpack, Jest, and Cypress.

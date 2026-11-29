@@ -1,0 +1,22 @@
+ALEX SMITH
+San Francisco, CA | github.com/alexsmith
+
+PROFESSIONAL SUMMARY
+Results-driven Frontend Developer with 5+ years of experience building scalable, high-performance web applications using React, TypeScript, and modern CSS.
+
+TECHNICAL SKILLS
+Languages & Core: JavaScript, TypeScript, HTML5, CSS3, SQL
+Frameworks & Libraries: React, Next.js, Redux, Tailwind CSS
+Tools & Testing: Webpack, Vite, Git, Jest, Cypress, Figma, Docker
+
+EXPERIENCE
+Senior Frontend Developer | January 2023 - Present
+- Architected core features for a SaaS dashboard utilizing React, TypeScript, and Redux.
+- Refactored legacy JavaScript components to TypeScript and introduced Jest testing.
+
+Frontend Developer | June 2021 - December 2022
+- Developed responsive web pages using React, Next.js, and Tailwind CSS.
+- Integrated RESTful APIs and GraphQL endpoints.
+
+EDUCATION
+B.S. in Computer Science | May 2021

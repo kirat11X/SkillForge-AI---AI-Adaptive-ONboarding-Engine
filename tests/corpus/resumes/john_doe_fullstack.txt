@@ -1,0 +1,53 @@
+JOHN DOE
+Email: john.doe@example.com | Phone: +1 (555) 123-4567 | LinkedIn: linkedin.com/in/johndoe
+
+PROFESSIONAL SUMMARY
+Experienced Full Stack Developer with 5 years of professional software development experience. Proficient in JavaScript, Python, and React. Demonstrated ability to design, develop, and deploy scalable web applications. Strong problem-solving skills with experience working in Agile environments.
+
+TECHNICAL SKILLS
+- Languages: JavaScript (Intermediate), Python (Advanced), SQL (Intermediate), HTML (Intermediate), CSS (Intermediate)
+- Frontend: React (Intermediate), Vue.js (Beginner), Bootstrap (Intermediate), Tailwind CSS (Beginner)
+- Backend: Node.js (Intermediate), Express (Intermediate), Django (Beginner)
+- Databases: MongoDB (Intermediate), PostgreSQL (Beginner), MySQL (Beginner)
+- Tools: Git (Intermediate), Docker (Beginner), Linux (Beginner), VS Code, Postman
+- Soft Skills: Communication, Problem Solving, Teamwork, Project Management
+
+PROFESSIONAL EXPERIENCE
+
+Senior Frontend Developer - TechCorp Inc (2021 - Present)
+- Led development of React-based dashboard serving 100K+ users
+- Implemented responsive UI components using Tailwind CSS
+- Collaborated with 3 junior developers and provided code reviews
+- Improved application performance by 40% through optimization
+- Tech Stack: React, JavaScript, Tailwind CSS, Redux
+
+Full Stack Developer - Digital Solutions LLC (2019 - 2021)
+- Built full-stack web applications using Node.js and React
+- Designed and maintained PostgreSQL databases
+- Implemented REST APIs with Express.js
+- Managed Git repositories and CI/CD pipelines
+- Tech Stack: Node.js, Express, React, PostgreSQL, MongoDB, Docker
+
+Junior Developer - StartUp XYZ (2018 - 2019)
+- Developed features for Django-based web application
+- Worked with Python and JavaScript
+- Participated in Agile sprint planning and daily standups
+- Tech Stack: Django, Python, JavaScript, MySQL
+
+EDUCATION
+Bachelor of Science in Computer Science - Tech University (2018)
+GPA: 3.7/4.0
+
+CERTIFICATIONS
+- React Developer Certification - Udemy (2021)
+- Full Stack Web Developer Bootcamp - Coursera (2019)
+
+PROJECTS
+- E-commerce Platform: Built full-stack e-commerce platform using MERN stack
+- Data Dashboard: Created interactive dashboard with React and D3.js
+- Real-time Chat App: Developed chat application with Node.js and Socket.io
+
+ADDITIONAL INFO
+- Comfortable working in fast-paced startup environments
+- Quick learner with self-drive and motivation
+- Open to relocation and remote opportunities

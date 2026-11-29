@@ -1,0 +1,11 @@
+Cybersecurity Analyst
+
+About the Role:
+We are looking for a detail-oriented Cybersecurity Analyst to monitor enterprise infrastructure, conduct vulnerability assessments, and lead incident response.
+
+Requirements & Qualifications:
+- Experience: 3+ years of experience in cybersecurity operations, threat detection, and incident response.
+- Hands-on expertise with SIEM tools (Splunk), Wireshark, Nessus, and Nmap.
+- Strong understanding of NIST frameworks, ISO 27001, and OWASP Top 10.
+- Solid knowledge of Linux, network security, vulnerability assessment, and IAM.
+- Certifications such as CompTIA Security+ or CEH are a plus.

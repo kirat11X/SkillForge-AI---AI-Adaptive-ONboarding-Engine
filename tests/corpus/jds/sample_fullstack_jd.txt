@@ -1,0 +1,64 @@
+SENIOR FULL STACK DEVELOPER
+
+About Us
+Tech Innovation Corp is a rapidly growing technology company specializing in enterprise solutions. We're looking for talented engineers to join our growing team.
+
+Job Description
+We are seeking an experienced Full Stack Developer to join our engineering team. You will be responsible for designing and implementing scalable web applications, collaborating with cross-functional teams, and mentoring junior developers.
+
+Key Responsibilities
+- Design and develop backend APIs using Python or Node.js
+- Build responsive frontend applications using React
+- Optimize database design and queries with PostgreSQL
+- Implement CI/CD pipelines and DevOps practices
+- Write clean, maintainable code with comprehensive documentation
+- Participate in code reviews and technical discussions
+- Mentor junior developers
+- Collaborate with product and design teams
+
+Required Skills
+- 5+ years of professional software development experience
+- Strong proficiency in JavaScript or TypeScript
+- Expert-level React knowledge
+- Solid understanding of backend development (Python/Node.js)
+- Experience with SQL and relational databases (PostgreSQL)
+- Git version control
+- RESTful API design
+- Problem-solving and analytical skills
+- Strong communication and teamwork abilities
+
+Nice to Have
+- Docker and containerization
+- Kubernetes orchestration
+- AWS or cloud platform experience
+- GraphQL implementation
+- Machine Learning or AI knowledge
+- Open source contributions
+- Technical writing experience
+- Leadership experience
+
+Technical Stack
+- Frontend: React, TypeScript, Tailwind CSS
+- Backend: Python (FastAPI/Django) or Node.js (Express)
+- Database: PostgreSQL, Redis
+- DevOps: Docker, Kubernetes, CI/CD
+- Cloud: AWS
+- Tools: Git, Jira, Linux
+
+Compensation & Benefits
+- Salary: $150K - $200K per year (based on experience)
+- Health insurance (medical, dental, vision)
+- 401(k) with employer match
+- Remote work flexibility
+- Professional development budget
+- 20 days PTO
+- Stock options
+- Gym membership
+
+Location
+Remote (US-based candidates preferred)
+
+How to Apply
+Please submit your resume, GitHub profile, and portfolio to careers@techcorp.example
+
+Tech Innovation Corp is an Equal Opportunity Employer

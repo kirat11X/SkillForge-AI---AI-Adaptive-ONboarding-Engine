@@ -1,0 +1,8 @@
+DevOps Engineer
+Requirements & Qualifications:
+- Experience: 3+ years of experience operating as a DevOps, SRE, or Infrastructure Engineer.
+- Proven experience with AWS, Docker, and Kubernetes.
+- Hands-on expertise with Terraform and Ansible.
+- Strong scripting skills in Python, Bash, or Go.
+- Experience configuring CI/CD pipelines using GitHub Actions, Jenkins, or ArgoCD.
+- Monitoring with Prometheus and Grafana.

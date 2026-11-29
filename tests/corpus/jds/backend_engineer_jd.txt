@@ -1,0 +1,13 @@
+Backend Software Engineer
+About the Role:
+We are looking for a driven Backend Engineer to design, build, and scale core services.
+
+Key Responsibilities:
+- Design, build, and maintain scalable backend microservices and REST APIs.
+- Optimize database queries and caching layers (PostgreSQL, MongoDB, Redis).
+
+Requirements & Qualifications:
+- Experience: 3+ years of professional software development experience focusing on backend systems.
+- Proficiency in Python, Node.js, Go, or Java and RESTful API/GraphQL design.
+- Strong working knowledge of SQL, database modeling, indexing, and query optimization.
+- Familiarity with Git, Docker, CI/CD pipelines, and AWS.
