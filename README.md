@@ -4,7 +4,7 @@ SkillForge AI is an explainable career development and onboarding engine that co
 > From resume parsing or quick student onboarding to career pathway generation, weekly schedules, portfolio projects, and interview prep — fully explainable, modular, and adaptive.
 
 ## Submission Links (UnsaidTalks Hackathon)
-- **Live Interactive Demo (Vercel):** `https://<your-vercel-app>.vercel.app?demo=kritansh-ubs-gto`
+- **Live Interactive Demo (Vercel):** [https://skill-forge-ai-ai-adaptive-o-nboard.vercel.app/?demo=kritansh-ubs-gto](https://skill-forge-ai-ai-adaptive-o-nboard.vercel.app/?demo=kritansh-ubs-gto)
 - **Working Demo Video:** https://youtu.be/0GO4L-vKT48
 - **Presentation (PPTX):** [SkillForge_AI_Presentation.pptx](https://github.com/kirat11X/SkillForge-AI---AI-Adaptive-ONboarding-Engine/blob/main/docs/SkillForge_AI_Presentation.pptx) (`docs/SkillForge_AI_Presentation.pptx`)
 

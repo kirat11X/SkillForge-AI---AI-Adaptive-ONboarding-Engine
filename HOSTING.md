@@ -67,12 +67,76 @@ Test locally: `docker build -f Dockerfile.space -t skillforge-space . && docker 
 
 ---
 
-## 3. UI → Vercel
+## 3. UI → Vercel (Trial Demo & Production)
 
-1. Go to <https://vercel.com/new> and import the GitHub repo.
-2. **Root Directory:** `Website/frontend` (Framework Preset: Vite; `vercel.json` sets build command, `dist` output, and SPA rewrites).
-3. **Environment Variables:** `VITE_API_URL` = `https://<YOUR_CLOUD_RUN_URL>` (Production and Preview).
-4. Deploy. `VITE_*` values are baked in at build time, so redeploy after changing `VITE_API_URL`.
+Deploy the React/Vite web interface to Vercel for free global edge CDN delivery and instant demo access.
+
+### Quick Setup
+
+1. Go to <https://vercel.com/new> and import your GitHub repository.
+2. In the **Configure Project** screen:
+   * **Root Directory:** Click **Edit** and select `Website/frontend` (or leave as `./` if using the repository root `vercel.json`).
+   * **Framework Preset:** Select **Vite** (do **NOT** select FastAPI).
+3. **Environment Variables:**
+   * `VITE_API_URL` = `https://<YOUR_CLOUD_RUN_URL>` (or `https://<HF_USER>-<SPACE_NAME>.hf.space` if using Hugging Face).
+4. Click **Deploy**.
+
+> **Note on Vite environment variables:** `VITE_*` environment variables are baked into the static bundle during build time. If you update or add `VITE_API_URL` later, trigger a redeployment for the changes to take effect.
+
+---
+
+### Troubleshooting: `Build Failed: No FastAPI entrypoint found`
+
+If your Vercel deployment fails with the error:
+```text
+Build Failed
+No FastAPI entrypoint found. Set "tool.vercel.entrypoint" in pyproject.toml or define an entrypoint in one of: app.py, index.py, server.py, main.py, wsgi.py, asgi.py...
+```
+
+#### Why this happens
+This repository is a monorepo containing both the Python backend and the React frontend. When Vercel imports the root directory without framework specification, its automatic detector discovers Python files and mistakenly selects the **FastAPI Serverless Framework** preset instead of building the static Vite UI.
+
+#### How to fix it
+
+**Method A: Update Vercel Project Settings (Recommended)**
+1. In your Vercel Dashboard, navigate to your project $\rightarrow$ **Settings** $\rightarrow$ **General**.
+2. Scroll to **Root Directory**, click **Edit**, enter `Website/frontend`, and click **Save**.
+3. Under **Build & Development Settings**:
+   * Set **Framework Preset** to **Vite**.
+   * Build Command: `npm run build`
+   * Output Directory: `dist`
+   * Install Command: `npm ci`
+4. Go to the **Deployments** tab, select the latest deployment, click the three dots (`...`), and select **Redeploy**.
+
+**Method B: Zero-Config Root Deployment (`vercel.json`)**
+The repository includes a root-level `vercel.json` that instructs Vercel to route builds into `Website/frontend` even if you leave the Root Directory set to `./`:
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "cd Website/frontend && npm ci",
+  "buildCommand": "cd Website/frontend && npm run build",
+  "outputDirectory": "Website/frontend/dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
+```
+
+---
+
+### Running the Vercel Trial Demo
+
+1. Once the frontend is deployed on Vercel (`https://<your-project>.vercel.app`), users can immediately access the full interactive interface:
+   * Drag-and-drop resume uploading (PDF/DOCX)
+   * Custom or built-in Job Description targeting
+   * Skill gap comparison tables, radar charts, and interactive NetworkX topological graphs
+   * Dual-mode AI Career Advisor summary (Gemini or local heuristic synthesis)
+2. **Backend Connectivity for the Demo**:
+   * Ensure `VITE_API_URL` matches your deployed backend URL.
+   * If the backend container is cold-booting (e.g., initial Cloud Run spin-up or free Hugging Face Space waking from sleep), the upload card displays the active progress indicator until the pipeline finishes.
+   * You can test connectivity at any time via:
+     ```bash
+     curl -I -H "Origin: https://<your-project>.vercel.app" https://<YOUR_API_URL>/health
+     ```
 
 ---
 
