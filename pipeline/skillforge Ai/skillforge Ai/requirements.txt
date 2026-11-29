@@ -1,0 +1,23 @@
+# BACKEND API
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+python-multipart>=0.0.6
+
+# PDF PROCESSING / EXTRACTION
+pdfplumber>=0.10.4
+PyPDF>=3.17.0
+
+# DATA PROCESSING
+numpy>=1.24.0
+scipy>=1.11.0
+
+# ML / NLP
+torch>=2.0.0
+sentence-transformers>=2.2.0
+
+# GRAPH / VISUALIZATION
+networkx>=3.0
+pyvis>=0.3.2
+
+# UTILITIES
+python-docx>=0.8.11

@@ -22337,6 +22337,96 @@
       "aliases": [
         "power engineer"
       ]
+    },
+    {
+      "canonical_skill": "algorithms",
+      "category": "Computer Science",
+      "sub_category": "General",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "b2b sales",
+      "category": "Business",
+      "sub_category": "Sales",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "cloud platform",
+      "category": "Cloud",
+      "sub_category": "General",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "content strategy",
+      "category": "Business",
+      "sub_category": "Marketing",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "crm",
+      "category": "Business",
+      "sub_category": "Sales Tech",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "data structures",
+      "category": "Computer Science",
+      "sub_category": "General",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "express",
+      "category": "Backend",
+      "sub_category": "Web Framework",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "hris",
+      "category": "Business",
+      "sub_category": "HR Tech",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "llm",
+      "category": "AI/ML",
+      "sub_category": "General",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "mathematics",
+      "category": "Machine Learning",
+      "sub_category": "Foundation",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "oop",
+      "category": "Computer Science",
+      "sub_category": "General",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "payroll management",
+      "category": "Business",
+      "sub_category": "HR",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "recruitment",
+      "category": "Business",
+      "sub_category": "HR",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "security",
+      "category": "Cybersecurity",
+      "sub_category": "General",
+      "aliases": []
+    },
+    {
+      "canonical_skill": "social media management",
+      "category": "Business",
+      "sub_category": "Marketing",
+      "aliases": []
     }
   ],
   "stats": {
