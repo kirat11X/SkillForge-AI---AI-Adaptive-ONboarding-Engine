@@ -5,9 +5,8 @@ SkillForge AI is an explainable career development and onboarding engine that co
 
 ## Submission Links (UnsaidTalks Hackathon)
 - **Live Interactive Demo (Vercel):** `https://<your-vercel-app>.vercel.app?demo=kritansh-ubs-gto`
-- **Mandatory Working Demo Video (Google Drive):** [Watch Working Demo Video on Google Drive](<PASTE_GOOGLE_DRIVE_LINK_HERE>)
-- **PPT link:** https://drive.google.com/file/d/1EpCydUbrOXY94vLyuazLnlp55W1p6VX5/view?usp=sharing
-- **Video Explanation link:** https://drive.google.com/file/d/1LikGb5ScjNkGVfHYdX5TaH6OF_BJviT4/view?usp=drivesdk
+- **Working Demo Video:** https://youtu.be/0GO4L-vKT48
+- **Presentation (PPTX):** [SkillForge_AI_Presentation.pptx](https://github.com/kirat11X/SkillForge-AI---AI-Adaptive-ONboarding-Engine/blob/main/docs/SkillForge_AI_Presentation.pptx) (`docs/SkillForge_AI_Presentation.pptx`)
 
 ## Problem Statement Coverage Matrix
 
