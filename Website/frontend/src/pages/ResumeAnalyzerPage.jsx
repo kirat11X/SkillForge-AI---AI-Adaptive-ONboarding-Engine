@@ -7,7 +7,7 @@ import { DEMO_SNAPSHOTS, DEMO_SNAPSHOT_MAP } from '../data/demoSnapshots'
 import { apiClient, getEffectiveApiBaseUrl, setStoredApiBaseUrl } from '../utils/apiClient'
 import { getAnalysisKey } from '../utils/formatting'
 
-const VISIBLE_DEMO_SNAPSHOTS = DEMO_SNAPSHOTS.filter((snap) => snap.id !== 'student-explorer')
+const VISIBLE_DEMO_SNAPSHOTS = DEMO_SNAPSHOTS
 
 function getInitialDemoId() {
   if (typeof window === 'undefined') return null

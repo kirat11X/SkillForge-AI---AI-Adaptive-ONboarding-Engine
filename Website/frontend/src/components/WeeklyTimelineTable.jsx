@@ -8,17 +8,26 @@ function WeeklyTimelineTable({
   weeklyTimeline,
   roadmapItems = [],
   budgetHours = 40,
+  isDynamicTimeline = false,
   initialHoursPerWeek = 10,
   initialTargetWeeks = 12,
 }) {
   const [hoursPerWeek, setHoursPerWeek] = useState(() => clamp(initialHoursPerWeek, 5, 25))
   const [targetWeeks, setTargetWeeks] = useState(() => clamp(initialTargetWeeks, 4, 24))
+  const useServerTimeline =
+    !isDynamicTimeline &&
+    Array.isArray(weeklyTimeline) &&
+    weeklyTimeline.length > 0 &&
+    hoursPerWeek === clamp(initialHoursPerWeek, 5, 25) &&
+    targetWeeks === clamp(initialTargetWeeks, 4, 24)
 
   const sourceItems = useMemo(() => {
-    if (Array.isArray(weeklyTimeline) && weeklyTimeline.length > 0) {
+    if (!isDynamicTimeline && Array.isArray(weeklyTimeline) && weeklyTimeline.length > 0) {
       return weeklyTimeline
     }
     return (roadmapItems || []).map((item) => ({
+      phase: item.phase,
+      focusSkills: item.skill ? [item.skill] : [],
       learningFocus: item.skill,
       suggestedActivity:
         item.resourceDetails?.[0]?.title ||
@@ -27,7 +36,7 @@ function WeeklyTimelineTable({
       milestone: `${item.phase || 'Core'} proficiency in ${item.skill}`,
       estimatedHours: item.estimatedHours ?? 8,
     }))
-  }, [weeklyTimeline, roadmapItems])
+  }, [isDynamicTimeline, weeklyTimeline, roadmapItems])
 
   const computedRows = useMemo(() => {
     if (!sourceItems.length) return []
@@ -39,16 +48,27 @@ function WeeklyTimelineTable({
       const startWeek = Math.floor(cumulativeHours / hoursPerWeek) + 1
       cumulativeHours += hours
       const endWeek = Math.max(startWeek, Math.ceil(cumulativeHours / hoursPerWeek))
-      const timelineLabel =
+      const computedLabel =
         startWeek === endWeek ? `Week ${startWeek}` : `Week ${startWeek}–${endWeek}`
+      const timelineLabel = useServerTimeline && entry.weekRange ? entry.weekRange : computedLabel
       const exceedsTarget = endWeek > targetWeeks
+      const focusSkills = Array.isArray(entry.focusSkills) ? entry.focusSkills : []
+      const focusTitle =
+        entry.learningFocus ||
+        entry.focus ||
+        (focusSkills.length > 0 ? focusSkills.join(', ') : null) ||
+        entry.skill ||
+        entry.phase ||
+        `Phase ${idx + 1}`
 
       return {
-        id: `${entry.learningFocus || entry.focus || entry.skill || 'step'}-${idx}`,
+        id: `${focusTitle}-${idx}`,
         timelineLabel,
         exceedsTarget,
         hours,
-        focus: entry.learningFocus || entry.focus || entry.skill || `Phase ${idx + 1}`,
+        phase: entry.phase || null,
+        focusSkills,
+        focus: focusTitle,
         activity:
           entry.suggestedActivity ||
           entry.activity ||
@@ -56,7 +76,7 @@ function WeeklyTimelineTable({
         milestone: entry.milestone || 'Verify competency with a mini-deliverable',
       }
     })
-  }, [sourceItems, hoursPerWeek, targetWeeks, budgetHours])
+  }, [sourceItems, hoursPerWeek, targetWeeks, budgetHours, useServerTimeline])
 
   if (!computedRows.length) {
     return null
@@ -134,7 +154,23 @@ function WeeklyTimelineTable({
                   )}
                 </td>
                 <td>
+                  {row.phase && row.phase !== row.focus && (
+                    <div className="panel-caption" style={{ fontSize: '0.75rem', marginBottom: '0.2rem' }}>
+                      {row.phase}
+                    </div>
+                  )}
                   <strong>{row.focus}</strong>
+                  {row.focusSkills.length > 0 && row.focus === row.focusSkills.join(', ') ? null : (
+                    row.focusSkills.length > 0 && (
+                      <div className="chips" style={{ marginTop: '0.35rem' }}>
+                        {row.focusSkills.map((sk) => (
+                          <span key={`${row.id}-${sk}`} className="chip subtle">
+                            {sk}
+                          </span>
+                        ))}
+                      </div>
+                    )
+                  )}
                 </td>
                 <td>{row.activity}</td>
                 <td>{row.milestone}</td>

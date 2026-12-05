@@ -121,7 +121,14 @@ function ResultsDashboard({
     [tracks, activeTrackId, jdRoadmapList, jdGraph],
   )
 
-  const [budgetHours, setBudgetHours] = useState(40)
+  const hpw = initialHoursPerWeek ?? overview?.hoursPerWeek
+  const tw = initialTargetWeeks ?? overview?.targetWeeks
+  const initialBudgetHours =
+    hpw != null && tw != null
+      ? Math.max(10, Math.min(120, Math.round(Number(hpw) * Number(tw))))
+      : 40
+
+  const [budgetHours, setBudgetHours] = useState(initialBudgetHours)
   const [completedSkills, setCompletedSkills] = useState(
     () => loadSavedProgress(storageKey).completedSkills,
   )
@@ -596,6 +603,11 @@ function ResultsDashboard({
         weeklyTimeline={insights?.weeklyTimeline}
         roadmapItems={displayedRoadmap}
         budgetHours={budgetHours}
+        isDynamicTimeline={
+          Boolean(reoptimized) ||
+          completedSkills.length > 0 ||
+          budgetHours !== initialBudgetHours
+        }
         initialHoursPerWeek={initialHoursPerWeek ?? overview?.hoursPerWeek ?? 10}
         initialTargetWeeks={initialTargetWeeks ?? overview?.targetWeeks ?? 12}
       />

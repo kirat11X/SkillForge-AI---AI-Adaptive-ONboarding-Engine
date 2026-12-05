@@ -8,6 +8,17 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules/@xyflow')) return 'xyflow'
+            if (id.includes('node_modules/elkjs')) return 'elkjs'
+            if (id.includes('src/data/demoSnapshots')) return 'demo-snapshots'
+          },
+        },
+      },
+    },
     server: {
       proxy: {
         '/api': {

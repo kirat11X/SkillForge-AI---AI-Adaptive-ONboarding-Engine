@@ -20,7 +20,7 @@ def _safe_round(value: Any, precision: int = 2) -> float:
         return 0.0
 
 
-def _top_gap_skills(gap_data: dict, category: str, limit: int = 8) -> list[dict]:
+def _top_gap_skills(gap_data: dict, category: str, limit: int | None = None) -> list[dict]:
     skills: list[dict] = []
     for skill, details in gap_data.items():
         if skill.startswith("__") or not isinstance(details, dict):
@@ -43,7 +43,7 @@ def _top_gap_skills(gap_data: dict, category: str, limit: int = 8) -> list[dict]
             }
         )
     skills.sort(key=lambda item: item["gapScore"], reverse=True)
-    return skills[:limit]
+    return skills[:limit] if limit is not None else skills
 
 
 def _extract_evidence(details: dict, limit: int = 2) -> list[str]:
@@ -69,7 +69,7 @@ def _normalize_skill_category(value: Any) -> str:
     return "soft_skill" if "soft" in str(value or "").strip().lower() else "hard_skill"
 
 
-def _resume_skills(resume_skill_data: dict, category: str, limit: int = 12) -> list[dict]:
+def _resume_skills(resume_skill_data: dict, category: str, limit: int | None = None) -> list[dict]:
     skills: list[dict] = []
     target_category = _normalize_skill_category(category)
     for skill, details in resume_skill_data.items():
@@ -87,7 +87,7 @@ def _resume_skills(resume_skill_data: dict, category: str, limit: int = 12) -> l
             }
         )
     skills.sort(key=lambda item: item["score"], reverse=True)
-    return skills[:limit]
+    return skills[:limit] if limit is not None else skills
 
 
 def _gap_comparison_summary(gap_data: dict) -> dict:
@@ -649,12 +649,12 @@ class DashboardResponseBuilder:
         top_roles = mapping_data.get("top_roles", [])[:3]
         best_fit = top_roles[0] if top_roles else {}
         jd_resources = resources_data.get("jd_requirement_resources", {})
-        resource_items = jd_resources.get("items", [])[:8]
+        resource_items = jd_resources.get("items", [])
         prof_resources = resources_data.get("profession_resources", [])
         if mode == "resume_only":
             target_role = "Career Discovery (Resume-Only)"
             if not resource_items and prof_resources and isinstance(prof_resources[0], dict):
-                resource_items = (prof_resources[0].get("items") or [])[:8]
+                resource_items = prof_resources[0].get("items") or []
         else:
             target_role = roadmap_data.get("target_jd_role") or "N/A"
         gap_summary = _gap_comparison_summary(gap_data)
@@ -689,7 +689,7 @@ class DashboardResponseBuilder:
                 continue
             prof_res_items = []
             if idx < len(prof_resources) and isinstance(prof_resources[idx], dict):
-                prof_res_items = (prof_resources[idx].get("items") or [])[:8]
+                prof_res_items = prof_resources[idx].get("items") or []
             prof_graph_raw = prof_track.get("graph", {})
             profession_roadmaps_serialized.append(
                 {
@@ -706,7 +706,7 @@ class DashboardResponseBuilder:
                             "resources": [],
                             "resourceDetails": [],
                         }
-                        for step in (prof_track.get("roadmap_details") or [])[:8]
+                        for step in (prof_track.get("roadmap_details") or [])
                         if isinstance(step, dict)
                     ],
                     "graph": _serialize_graph(
@@ -826,7 +826,7 @@ class DashboardResponseBuilder:
                 "resumeSoft": _resume_skills(resume_skill_data, category="soft_skill"),
             },
             "insights": {
-                "criticalGaps": critical_gaps[:8],
+                "criticalGaps": critical_gaps,
                 "recommendedRoles": [
                     {
                         "role": role.get("role", "Unknown"),

@@ -38,7 +38,7 @@ VOICE = "en-US-AndrewNeural"
 VOICE_RATE = "+5%"
 SCENE_PAD_SEC = 0.5
 
-FINAL_MP4 = DEMO_DIR / "skillforge_submission.mp4"
+FINAL_MP4 = DEMO_DIR / "skillforgeAI.mp4"
 FINAL_SRT = DEMO_DIR / "skillforge_submission.srt"
 
 

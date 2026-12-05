@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { difficultyClass } from '../utils/formatting'
 
+function getChecklistItemId(item, index) {
+  if (typeof item === 'string') return item
+  return String(item?.id || item?.label || item?.title || item?.task || `chk-${index}`)
+}
+
 function InterviewPrepPanel({
   interviewPrep,
   checkedChecklistIds = [],
@@ -101,13 +106,13 @@ function InterviewPrepPanel({
           <div className="interview-checklist-col">
             <h4 className="interview-col-title">
               Preparation Checklist (
-              {checklist.filter((c, i) => checkedChecklistIds.includes(String(c.id || c.label || c.title || `chk-${i}`))).length}
+              {checklist.filter((c, i) => checkedChecklistIds.includes(getChecklistItemId(c, i))).length}
               /{checklist.length})
             </h4>
             <div className="interview-checklist">
               {checklist.map((item, idx) => {
                 const text = typeof item === 'string' ? item : item.label || item.title || item.task
-                const itemId = String(item?.id || text || `chk-${idx}`)
+                const itemId = getChecklistItemId(item, idx)
                 const checked = checkedChecklistIds.includes(itemId)
                 return (
                   <label

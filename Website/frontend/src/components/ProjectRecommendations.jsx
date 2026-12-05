@@ -30,10 +30,15 @@ function ProjectRecommendations({
           const projectId = getProjectKey(project, idx)
           const isCompleted = completedProjectIds.includes(projectId)
           const title = project.title || project.name || `Portfolio Project ${idx + 1}`
+          const summary = project.summary || project.description
           const difficulty = project.difficulty || 'Intermediate'
           const hours = project.estimatedHours ?? project.estimated_hours
           const targetSkills =
-            project.targetSkills || project.skillsPracticed || project.skills || []
+            project.matchedGapSkills ||
+            project.targetSkills ||
+            project.skillsPracticed ||
+            project.skills ||
+            []
           const deliverables = project.deliverables || []
 
           return (
@@ -44,9 +49,7 @@ function ProjectRecommendations({
               <div className="project-card-header">
                 <div>
                   <h4>{title}</h4>
-                  {project.description && (
-                    <p className="project-description">{project.description}</p>
-                  )}
+                  {summary && <p className="project-description">{summary}</p>}
                 </div>
                 <div className="project-badges">
                   <span className={`chip subtle ${difficultyClass(difficulty)}`}>
@@ -78,6 +81,12 @@ function ProjectRecommendations({
                     ))}
                   </ul>
                 </div>
+              )}
+
+              {project.portfolioImpact && (
+                <p className="panel-caption" style={{ margin: '0.25rem 0 0.5rem' }}>
+                  <strong>Portfolio Impact:</strong> {project.portfolioImpact}
+                </p>
               )}
 
               <label className="project-complete-toggle">
