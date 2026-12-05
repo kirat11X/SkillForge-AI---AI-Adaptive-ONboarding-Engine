@@ -868,7 +868,7 @@ def build_deck() -> None:
         Inches(0.74),
         text=(
             "GitHub:  github.com/kirat11X/SkillForge-AI---AI-Adaptive-ONboarding-Engine\n"
-            "Demo Video:  demo/skillforgeAI.mp4   ·   Interactive Demo:  Vercel Static Demo Mode (?demo=kritansh-ubs-gto)"
+            "Demo Video:  demo/skillforgeAI.mp4   ·   Interactive Demo:  Vercel Static Demo Mode (?demo=sample-gto-intern)"
         ),
         font_size=10.5,
         bold=True,

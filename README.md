@@ -4,7 +4,7 @@ SkillForge AI is an explainable career development and onboarding engine that co
 > From resume parsing or quick student onboarding to career pathway generation, weekly schedules, portfolio projects, and interview prep — fully explainable, modular, and adaptive.
 
 ## Submission Links (UnsaidTalks Hackathon)
-- **Live Interactive Demo (Vercel):** [https://skill-forge-ai-ai-adaptive-o-nboard.vercel.app/?demo=kritansh-ubs-gto](https://skill-forge-ai-ai-adaptive-o-nboard.vercel.app/?demo=kritansh-ubs-gto)
+- **Live Interactive Demo (Vercel):** [https://skill-forge-ai-ai-adaptive-o-nboard.vercel.app/?demo=sample-gto-intern](https://skill-forge-ai-ai-adaptive-o-nboard.vercel.app/?demo=sample-gto-intern)
 - **Working Demo Video:** https://youtu.be/0GO4L-vKT48
 - **Presentation (PPTX):** [SkillForge_AI_Presentation.pptx](`docs/SkillForge_AI_Presentation.pptx`)
 
@@ -554,7 +554,7 @@ npm run dev     # http://localhost:5173 (proxies /api -> http://127.0.0.1:8000)
 
 ### Workflow
 
-1. User uploads a resume (`.pdf`/`.docx`) with an optional JD, fills in the **Quick Student Profile**, or selects an instant **Demo Mode** snapshot (`?demo=kritansh-ubs-gto`).
+1. User uploads a resume (`.pdf`/`.docx`) with an optional JD, fills in the **Quick Student Profile**, or selects an instant **Demo Mode** snapshot (`?demo=sample-gto-intern`).
 2. `SkillForgeApiClient` calls `/analyze` or `/analyze-profile`, executing `SkillForgePipeline` (Modules 1–8) in memory.
 3. `DashboardResponseBuilder` returns structured overview metrics, skill gaps, roles, DAG nodes/edges, weekly timeline, projects, interview prep, advisor brief, and Module 8 reasoning traces.
 4. Frontend renders:
