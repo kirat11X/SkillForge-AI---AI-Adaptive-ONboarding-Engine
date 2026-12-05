@@ -11,17 +11,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from shared.doc_parser import (  # noqa: E402
-    FORM_FEED,
-    _clean_line,
-    _normalize_heading,
-    _parse_generic_entries,
-    _parse_skills,
-    _quality_score,
-    extract_hyperlinks,
-    extract_raw_text,
-    extract_tables,
-)
+from shared.doc_parser import SectionedDocumentParser  # noqa: E402
 
 TARGET_SECTIONS = (
     "job_summary",
@@ -105,17 +95,33 @@ SECTION_REGEX = re.compile(
     flags=re.IGNORECASE,
 )
 
+SECTION_ORDER = (
+    "job_summary",
+    "responsibilities",
+    "required_skills",
+    "preferred_skills",
+    "qualifications",
+    "experience",
+    "education",
+    "benefits",
+    "location",
+    "employment_type",
+)
 
-def _match_heading(line: str) -> Optional[str]:
-    if not line or len(line.split()) > 4:
-        return None
 
-    normalized = _normalize_heading(line)
-    for section, aliases in SECTION_PATTERNS.items():
-        if normalized in aliases:
-            return section
+class JobDescriptionParser(SectionedDocumentParser):
+    """Job description parser built on :class:`SectionedDocumentParser`."""
 
-    if SECTION_REGEX.match(line.strip()):
+    def __init__(self) -> None:
+        super().__init__(
+            target_sections=TARGET_SECTIONS,
+            section_patterns=SECTION_PATTERNS,
+            skill_sections=("required_skills", "preferred_skills"),
+        )
+
+    def _match_heading_fallback(self, raw_line: str, normalized: str) -> Optional[str]:
+        if not SECTION_REGEX.match(raw_line.strip()):
+            return None
         key = normalized
         if "responsibil" in key or "duties" in key:
             return "responsibilities"
@@ -137,123 +143,114 @@ def _match_heading(line: str) -> Optional[str]:
             return "experience"
         if "summary" in key or "about the role" in key:
             return "job_summary"
-    return None
+        return None
+
+    @staticmethod
+    def render_table_lines(tables: List[Dict[str, Any]]) -> List[str]:
+        """Format extracted tables as plain text lines."""
+        lines: List[str] = []
+        for table in tables:
+            page = table.get("page")
+            idx = table.get("table_index")
+            headers = table.get("headers") or []
+            rows = table.get("rows") or []
+
+            if not rows:
+                continue
+
+            lines.append(f"Table {idx} (Page {page}):")
+            if headers:
+                lines.append("Headers: " + " | ".join(str(h) for h in headers if str(h).strip()))
+
+            for row in rows:
+                if isinstance(row, dict):
+                    parts = [f"{k}: {v}" for k, v in row.items() if str(v).strip()]
+                    if parts:
+                        lines.append("- " + "; ".join(parts))
+                elif isinstance(row, list):
+                    vals = [str(v) for v in row if str(v).strip()]
+                    if vals:
+                        lines.append("- " + " | ".join(vals))
+
+        return lines
+
+    @classmethod
+    def build_resulting_text(
+        cls,
+        raw_text: str,
+        sections: Dict[str, List[str]],
+        tables: List[Dict[str, Any]],
+    ) -> str:
+        """Assemble raw text, structured JD sections, and tables into canonical JD text."""
+        chunks: List[str] = [raw_text.strip()]
+        jd_structured: List[str] = []
+
+        for key in SECTION_ORDER:
+            values = sections.get(key) or []
+            if not values:
+                continue
+            jd_structured.append(key.replace("_", " ").title() + ":")
+            for item in values:
+                jd_structured.append(f"- {item}")
+
+        table_lines = cls.render_table_lines(tables)
+        if table_lines:
+            jd_structured.append("Tables:")
+            jd_structured.extend(table_lines)
+
+        if jd_structured:
+            chunks.append("\n".join(jd_structured))
+
+        return "\n\n".join(chunk for chunk in chunks if chunk).strip() + "\n"
+
+    def parse(self, file_path: str) -> Dict[str, object]:
+        """Parse a job description document into structured fields and resulting text."""
+        base = super().parse(file_path)
+        resulting_text = self.build_resulting_text(
+            str(base["raw_text"]),
+            base["sections"],  # type: ignore[arg-type]
+            base["tables"],  # type: ignore[arg-type]
+        )
+        return {
+            "raw_text": base["raw_text"],
+            "resulting_text": resulting_text,
+            "sections": base["sections"],
+            "hyperlinks": base["hyperlinks"],
+            "tables": base["tables"],
+        }
+
+
+_DEFAULT_PARSER = JobDescriptionParser()
 
 
 def split_sections(raw_text: str) -> Dict[str, List[str]]:
-    section_lines: Dict[str, List[str]] = {name: [] for name in TARGET_SECTIONS}
-    current_section: Optional[str] = None
-
-    for line in raw_text.replace(FORM_FEED, "\n").splitlines():
-        heading = _match_heading(line)
-        if heading:
-            current_section = heading
-            continue
-        if current_section in section_lines:
-            section_lines[current_section].append(line.rstrip())
-
-    return {
-        "job_summary": _parse_generic_entries(section_lines["job_summary"]),
-        "responsibilities": _parse_generic_entries(section_lines["responsibilities"]),
-        "required_skills": _parse_skills(section_lines["required_skills"]),
-        "preferred_skills": _parse_skills(section_lines["preferred_skills"]),
-        "qualifications": _parse_generic_entries(section_lines["qualifications"]),
-        "education": _parse_generic_entries(section_lines["education"]),
-        "experience": _parse_generic_entries(section_lines["experience"]),
-        "benefits": _parse_generic_entries(section_lines["benefits"]),
-        "location": _parse_generic_entries(section_lines["location"]),
-        "employment_type": _parse_generic_entries(section_lines["employment_type"]),
-    }
+    """Split extracted job description text into structured JD sections."""
+    return _DEFAULT_PARSER.split_sections(raw_text)
 
 
-def _render_table_lines(tables: List[Dict[str, Any]]) -> List[str]:
-    lines: List[str] = []
-    for table in tables:
-        page = table.get("page")
-        idx = table.get("table_index")
-        headers = table.get("headers") or []
-        rows = table.get("rows") or []
-
-        if not rows:
-            continue
-
-        lines.append(f"Table {idx} (Page {page}):")
-        if headers:
-            lines.append("Headers: " + " | ".join(str(h) for h in headers if str(h).strip()))
-
-        for row in rows:
-            if isinstance(row, dict):
-                parts = [f"{k}: {v}" for k, v in row.items() if str(v).strip()]
-                if parts:
-                    lines.append("- " + "; ".join(parts))
-            elif isinstance(row, list):
-                vals = [str(v) for v in row if str(v).strip()]
-                if vals:
-                    lines.append("- " + " | ".join(vals))
-
-    return lines
-
-
-def build_resulting_text(raw_text: str, sections: Dict[str, List[str]], tables: List[Dict[str, Any]]) -> str:
-    chunks: List[str] = [raw_text.strip()]
-
-    jd_structured: List[str] = []
-    section_order = [
-        "job_summary",
-        "responsibilities",
-        "required_skills",
-        "preferred_skills",
-        "qualifications",
-        "experience",
-        "education",
-        "benefits",
-        "location",
-        "employment_type",
-    ]
-
-    for key in section_order:
-        values = sections.get(key) or []
-        if not values:
-            continue
-        jd_structured.append(key.replace("_", " ").title() + ":")
-        for item in values:
-            jd_structured.append(f"- {item}")
-
-    table_lines = _render_table_lines(tables)
-    if table_lines:
-        jd_structured.append("Tables:")
-        jd_structured.extend(table_lines)
-
-    if jd_structured:
-        chunks.append("\n".join(jd_structured))
-
-    return "\n\n".join(chunk for chunk in chunks if chunk).strip() + "\n"
+def build_resulting_text(
+    raw_text: str,
+    sections: Dict[str, List[str]],
+    tables: List[Dict[str, Any]],
+) -> str:
+    """Build combined JD text with structured section and table annotations."""
+    return JobDescriptionParser.build_resulting_text(raw_text, sections, tables)
 
 
 def parse_job_description(file_path: str) -> Dict[str, object]:
-    raw_text = extract_raw_text(file_path)
-    sections = split_sections(raw_text)
-    hyperlinks = extract_hyperlinks(file_path, raw_text)
-    tables = extract_tables(file_path)
-    resulting_text = build_resulting_text(raw_text, sections, tables)
-    return {
-        "raw_text": raw_text,
-        "resulting_text": resulting_text,
-        "sections": sections,
-        "hyperlinks": hyperlinks,
-        "tables": tables,
-    }
+    """Parse a job description PDF/DOCX file."""
+    return _DEFAULT_PARSER.parse(file_path)
 
 
 # Backward compatibility for any older callers.
 def parse_resume(file_path: str) -> Dict[str, object]:
+    """Alias for :func:`parse_job_description`."""
     return parse_job_description(file_path)
 
 
 def write_text_output(file_path: str, text: str, output_path: Optional[str] = None) -> Path:
-    target = Path(output_path) if output_path else Path(str(file_path) + ".txt")
-    target.write_bytes(text.encode("utf-8"))
-    return target
+    """Write extracted JD text to disk."""
+    return SectionedDocumentParser.write_text_output(file_path, text, output_path)
 
 
 def main() -> None:
@@ -282,6 +279,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-
-

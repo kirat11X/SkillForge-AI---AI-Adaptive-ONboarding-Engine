@@ -1,23 +1,14 @@
+"""Shared canonical skill inventory backed by shared.taxonomy.SkillTaxonomy."""
+
 from __future__ import annotations
 
-from functools import lru_cache
 from typing import List
 
-from .aliases import _load_taxonomy, normalize_skill_name
+from .taxonomy import get_taxonomy
 
 
-@lru_cache(maxsize=1)
 def _load_skills() -> List[str]:
-    payload = _load_taxonomy()
-    skills = set()
-    for entry in payload.get("skills", []):
-        if not isinstance(entry, dict):
-            continue
-        canonical = normalize_skill_name(entry.get("canonical_skill", ""))
-        if canonical:
-            skills.add(canonical)
-    return sorted(skills)
+    return list(get_taxonomy().canonical_skills)
 
 
 SKILLS = _load_skills()
-

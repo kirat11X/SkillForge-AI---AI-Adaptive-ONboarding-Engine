@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
@@ -9,6 +10,10 @@ from typing import Any, Dict, List, Mapping, Optional
 MODULE8_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = MODULE8_DIR.parent
 REPO_ROOT = PROJECT_ROOT.parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from shared.utils import as_float as _as_float, load_json_dict as _load_json  # noqa: E402
 
 DEFAULT_GAP_JSON = REPO_ROOT / "output" / "module_4" / "gapengine_output.json"
 DEFAULT_PROFESSION_JSON = REPO_ROOT / "output" / "module_5" / "profession_mapping_output.json"
@@ -39,23 +44,6 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--text-out", type=Path, default=DEFAULT_TEXT_OUTPUT)
     parser.add_argument("--top-k", type=int, default=DEFAULT_TOP_K)
     return parser.parse_args()
-
-
-def _load_json(path: Path) -> Dict[str, Any]:
-    if not path.exists():
-        raise FileNotFoundError(f"JSON file not found: {path}")
-
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError(f"Expected a top-level JSON object in {path}")
-    return data
-
-
-def _as_float(value: Any, default: float = 0.0) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
 
 
 def _normalized_text(value: Any) -> str:

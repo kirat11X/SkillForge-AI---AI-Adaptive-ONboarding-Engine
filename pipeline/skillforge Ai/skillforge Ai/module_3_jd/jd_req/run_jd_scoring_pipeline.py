@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -13,21 +14,29 @@ from typing import Dict, Iterable, List, Optional, Set, Tuple
 JD_REQ_DIR = Path(__file__).resolve().parent
 JD_MODULE_DIR = JD_REQ_DIR.parent
 PROJECT_ROOT = JD_MODULE_DIR.parent
+REPO_ROOT = PROJECT_ROOT.parents[1]
 
-for path in (PROJECT_ROOT, JD_REQ_DIR, JD_REQ_DIR / "module2_Keyword"):
-    if str(path) not in sys.path:
-        sys.path.insert(0, str(path))
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-from module2_Keyword.lay1 import LayerAExtractor  # noqa: E402
-from module2_semantic.personB_pipeline import run_semantic_pipeline  # noqa: E402
+from module2.module2_Keyword.lay1 import LayerAExtractor  # noqa: E402
 from shared.aliases import CANONICAL_TAXONOMY_PATH, normalize_skill_name  # noqa: E402
 from shared.embedding_utils import get_model_device  # noqa: E402
+from shared.semantic_pipeline import run_semantic_pipeline  # noqa: E402
+from shared.taxonomy import SkillTaxonomy  # noqa: E402
+from shared.utils import (  # noqa: E402
+    LEVEL_RANKS,
+    NUMBER_WORDS,
+    as_float,
+    as_int,
+    compile_phrase_pattern,
+)
 
 
-DEFAULT_INPUT_TEXT = JD_MODULE_DIR / "jd_resulting_text.txt"
-DEFAULT_KEYWORD_JSON = JD_REQ_DIR / "module2_Keyword" / "layer_a_keywords.json"
-DEFAULT_SEMANTIC_JSON = JD_REQ_DIR / "module2_semantic" / "layer_a_semantic_resume.json"
-DEFAULT_COMBINED_JSON = JD_REQ_DIR / "layer_a_combined_scored.json"
+DEFAULT_INPUT_TEXT = REPO_ROOT / "output" / "jd" / "module_3" / "jd_resulting_text.txt"
+DEFAULT_KEYWORD_JSON = REPO_ROOT / "output" / "jd" / "module_3" / "module2_Keyword" / "layer_a_keywords.json"
+DEFAULT_SEMANTIC_JSON = REPO_ROOT / "output" / "jd" / "module_3" / "module2_semantic" / "layer_a_semantic_resume.json"
+DEFAULT_COMBINED_JSON = REPO_ROOT / "output" / "jd" / "module_3" / "COMBINED" / "layer_a_combined_scored.json"
 DEFAULT_TAXONOMY_JSON = CANONICAL_TAXONOMY_PATH
 
 PHRASE_WEIGHTS = {
@@ -69,26 +78,34 @@ SOFT_CATEGORY_HINTS = {
     "management",
 }
 
-NUMBER_WORDS = {
-    "one": 1,
-    "two": 2,
-    "three": 3,
-    "four": 4,
-    "five": 5,
-    "six": 6,
-    "seven": 7,
-    "eight": 8,
-    "nine": 9,
-    "ten": 10,
-}
-
 YEARS_RANGE_RE = re.compile(r"(?i)\b(\d{1,2})\s*[-–]\s*(\d{1,2})\s*(?:\+?\s*)?(?:years?|yrs?)\b")
 YEARS_PLUS_RE = re.compile(r"(?i)\b(\d{1,2})\s*\+\s*(?:years?|yrs?)\b")
 YEARS_PLAIN_RE = re.compile(r"(?i)\b(\d{1,2})\s*(?:years?|yrs?)\b")
 YEARS_WORD_RE = re.compile(
     r"(?i)\b(one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:years?|yrs?)(?:['’]s?)?\b"
 )
-LEVEL_RANKS = {"entry": 0, "mid": 1, "senior": 2}
+
+BOILERPLATE_YEAR_PREFIXES = (
+    "for more than",
+    "for over",
+    "history of",
+    "founded",
+    "legacy",
+    "transforming",
+    "serving",
+    "delivering",
+    "in business",
+)
+EXPERIENCE_YEAR_KEYWORDS = (
+    "experience",
+    "exp",
+    "minimum",
+    "required",
+    "qualifications",
+    "background",
+    "years of",
+)
+MAX_REALISTIC_REQUIRED_YEARS = 15
 
 
 @dataclass
@@ -112,27 +129,9 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _load_json(path: Path) -> Dict[str, object]:
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
 def _write_json(path: Path, payload: Dict[str, object]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-
-
-def _as_float(value: object, default: float = 0.0) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def _as_int(value: object, default: int = 0) -> int:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
 
 
 def _normalize_context(context: str) -> str:
@@ -173,151 +172,33 @@ def score_jd_skill(
     return min(10.0, max(0.0, raw))
 
 
-def _compile_term_pattern(term: str) -> re.Pattern:
-    escaped = re.escape(term)
-    if re.fullmatch(r"[a-z0-9]+", term):
-        return re.compile(rf"\b{escaped}\b", re.IGNORECASE)
-    return re.compile(rf"(?<!\w){escaped}(?!\w)", re.IGNORECASE)
-
-
 def _load_taxonomy_maps(taxonomy_path: Path) -> Tuple[Dict[str, Set[str]], Dict[str, str], Dict[str, str]]:
-    payload = _load_json(taxonomy_path)
-    canonical_to_terms: Dict[str, Set[str]] = {}
-    category_map: Dict[str, str] = {}
-    sub_category_map: Dict[str, str] = {}
-
-    root_aliases = payload.get("aliases", {})
-    if isinstance(root_aliases, dict):
-        for alias, canonical in root_aliases.items():
-            canonical_norm = normalize_skill_name(str(canonical))
-            alias_norm = normalize_skill_name(str(alias))
-            if not canonical_norm:
-                continue
-            canonical_to_terms.setdefault(canonical_norm, {canonical_norm})
-            if alias_norm:
-                canonical_to_terms[canonical_norm].add(alias_norm)
-
-    for skill_entry in payload.get("skills", []):
-        if not isinstance(skill_entry, dict):
-            continue
-        canonical = normalize_skill_name(skill_entry.get("canonical_skill", ""))
-        if not canonical:
-            continue
-        canonical_to_terms.setdefault(canonical, {canonical})
-        category_map[canonical] = str(skill_entry.get("category", "uncategorized"))
-        sub_category_map[canonical] = str(
-            skill_entry.get("sub_category") or skill_entry.get("subcategory") or "General"
-        )
-        for alias in skill_entry.get("aliases", []) or []:
-            alias_norm = normalize_skill_name(str(alias))
-            if alias_norm:
-                canonical_to_terms[canonical].add(alias_norm)
-
-    return canonical_to_terms, category_map, sub_category_map
+    taxonomy = SkillTaxonomy.from_file(taxonomy_path)
+    category_map = {k: v["taxonomy_category"] for k, v in taxonomy.skill_meta.items()}
+    sub_category_map = {k: v["sub_category"] for k, v in taxonomy.skill_meta.items()}
+    return dict(taxonomy.canonical_to_terms), category_map, sub_category_map
 
 
-def _extract_keyword_json(jd_text: str, taxonomy_path: Path) -> Dict[str, object]:
-    extractor = LayerAExtractor(str(taxonomy_path))
-    return extractor.run(jd_text)
-
-
-def _extract_semantic_json(
-    jd_text: str,
-    keyword_json: Dict[str, object],
-    category_map: Dict[str, str],
-    sub_category_map: Dict[str, str],
-    input_path: Path,
-) -> Dict[str, object]:
-    keyword_for_semantic: Dict[str, dict] = {}
-    for skill, payload in keyword_json.items():
-        if str(skill).startswith("__") or not isinstance(payload, dict):
-            continue
-        canonical = normalize_skill_name(skill)
-        contexts = payload.get("contexts", [])
-        if not isinstance(contexts, list):
-            contexts = []
-        keyword_for_semantic[canonical] = {
-            "keyword_score": _as_float(payload.get("confidence", 0.0), default=0.0),
-            "mentions": max(1, _as_int(payload.get("mentions", 1), default=1)),
-            "contexts": [_normalize_context(c) for c in contexts],
-        }
-
-    fused_output = run_semantic_pipeline(jd_text, keyword_for_semantic)
-
-    semantic_json: Dict[str, object] = {}
-    all_skills = sorted(set(keyword_for_semantic.keys()) | set(fused_output.keys()))
-    for skill in all_skills:
-        canonical = normalize_skill_name(skill)
-        fused = fused_output.get(canonical, fused_output.get(skill, {}))
-        kw = keyword_for_semantic.get(canonical, {})
-
-        contexts = kw.get("contexts", [])
-        if not contexts:
-            contexts = ["general"]
-        mentions = max(1, _as_int(kw.get("mentions", 1), default=1))
-
-        category_name = category_map.get(canonical, "uncategorized")
-        sub_category_name = sub_category_map.get(canonical, "General")
-        is_soft = "soft" in category_name.lower()
-        semantic_json[canonical] = {
-            "confidence": _as_float(fused.get("confidence", kw.get("keyword_score", 0.0)), default=0.0),
-            "source": list(fused.get("source", ["keyword"] if kw else ["semantic"])),
-            "mentions": mentions,
-            "contexts": contexts,
-            "category": "soft_skill" if is_soft else "hard_skill",
-            "taxonomy_category": category_name,
-            "sub_category": sub_category_name,
-            "sections": contexts,
-        }
-
-    semantic_json["__meta__"] = {
-        "input_path": str(input_path),
-        "semantic_device": get_model_device(),
-        "skills_count": len(all_skills),
-    }
-    return semantic_json
-
-
-BOILERPLATE_YEAR_PREFIXES = (
-    "for more than",
-    "for over",
-    "history of",
-    "founded",
-    "legacy",
-    "transforming",
-    "serving",
-    "delivering",
-    "in business",
-)
-EXPERIENCE_YEAR_KEYWORDS = (
-    "experience",
-    "exp",
-    "minimum",
-    "required",
-    "qualifications",
-    "background",
-    "years of",
-)
-MAX_REALISTIC_REQUIRED_YEARS = 15
-
-
-def _find_global_years(text_lower: str) -> Optional[int]:
+def _extract_year_matches(snippet: str) -> List[Tuple[int, int, int]]:
     candidates: List[Tuple[int, int, int]] = []
-    for match in YEARS_RANGE_RE.finditer(text_lower):
+    for match in YEARS_RANGE_RE.finditer(snippet):
         candidates.append((match.start(), match.end(), max(int(match.group(1)), int(match.group(2)))))
-    for match in YEARS_PLUS_RE.finditer(text_lower):
+    for match in YEARS_PLUS_RE.finditer(snippet):
         candidates.append((match.start(), match.end(), int(match.group(1))))
-    for match in YEARS_PLAIN_RE.finditer(text_lower):
+    for match in YEARS_PLAIN_RE.finditer(snippet):
         candidates.append((match.start(), match.end(), int(match.group(1))))
-    for match in YEARS_WORD_RE.finditer(text_lower):
+    for match in YEARS_WORD_RE.finditer(snippet):
         word = str(match.group(1)).strip().lower()
         if word in NUMBER_WORDS:
             candidates.append((match.start(), match.end(), NUMBER_WORDS[word]))
+    return candidates
 
+
+def _find_global_years(text_lower: str) -> Optional[int]:
     preferred_values: List[int] = []
     fallback_values: List[int] = []
 
-    for start, end, years_value in candidates:
+    for start, end, years_value in _extract_year_matches(text_lower):
         if years_value <= 0 or years_value > MAX_REALISTIC_REQUIRED_YEARS:
             continue
 
@@ -346,9 +227,7 @@ def _find_global_years(text_lower: str) -> Optional[int]:
 
 
 def _years_to_multiplier(years: Optional[int]) -> float:
-    if years is None:
-        return 1.0
-    if years <= 1:
+    if years is None or years <= 1:
         return 1.0
     if years <= 3:
         return 1.2
@@ -412,31 +291,13 @@ def _extract_local_years(text_lower: str, start: int, end: int) -> Optional[int]
     window_end = min(len(text_lower), end + 160)
     snippet = text_lower[window_start:window_end]
     target_position = start - window_start
-    candidates: List[Tuple[int, int]] = []
 
-    for match in YEARS_RANGE_RE.finditer(snippet):
-        years_value = max(int(match.group(1)), int(match.group(2)))
-        distance = abs(match.start() - target_position)
-        candidates.append((distance, years_value))
-    for match in YEARS_PLUS_RE.finditer(snippet):
-        years_value = int(match.group(1))
-        distance = abs(match.start() - target_position)
-        candidates.append((distance, years_value))
-    for match in YEARS_PLAIN_RE.finditer(snippet):
-        years_value = int(match.group(1))
-        distance = abs(match.start() - target_position)
-        candidates.append((distance, years_value))
-    for match in YEARS_WORD_RE.finditer(snippet):
-        word = str(match.group(1)).strip().lower()
-        if word not in NUMBER_WORDS:
-            continue
-        years_value = NUMBER_WORDS[word]
-        distance = abs(match.start() - target_position)
-        candidates.append((distance, years_value))
-
+    candidates = [
+        (abs(m_start - target_position), years_value)
+        for m_start, _m_end, years_value in _extract_year_matches(snippet)
+    ]
     if not candidates:
         return None
-
     candidates.sort(key=lambda item: (item[0], item[1]))
     return candidates[0][1]
 
@@ -446,7 +307,7 @@ def _collect_mentions_for_skill(text: str, terms: Iterable[str]) -> List[Tuple[i
     for term in sorted(set(terms)):
         if len(term) < 2:
             continue
-        pattern = _compile_term_pattern(term)
+        pattern = compile_phrase_pattern(term)
         for match in pattern.finditer(text):
             spans.add((match.start(), match.end()))
     return sorted(spans)
@@ -478,6 +339,110 @@ def _choose_phrase(signals: List[MentionSignal]) -> Tuple[str, float]:
     return ordered[0].phrase_label, ordered[0].phrase_weight
 
 
+class JDRequirementScorer:
+    """Orchestrates keyword extraction, semantic matching, and weighted scoring for a JD."""
+
+    def __init__(self, taxonomy_path: Path = DEFAULT_TAXONOMY_JSON) -> None:
+        self.taxonomy_path = taxonomy_path
+        self.taxonomy = SkillTaxonomy.from_file(taxonomy_path)
+        self.keyword_extractor = LayerAExtractor(
+            str(taxonomy_path),
+            override_aliases=True,
+            include_patterns=False,
+        )
+
+    def extract_keywords(self, jd_text: str) -> Dict[str, object]:
+        return self.keyword_extractor.run(jd_text)
+
+    def extract_semantic(
+        self,
+        jd_text: str,
+        keyword_json: Dict[str, object],
+        input_path: Path,
+    ) -> Dict[str, object]:
+        category_map = {k: v["taxonomy_category"] for k, v in self.taxonomy.skill_meta.items()}
+        sub_category_map = {k: v["sub_category"] for k, v in self.taxonomy.skill_meta.items()}
+        return _extract_semantic_json(jd_text, keyword_json, category_map, sub_category_map, input_path)
+
+    def score(self, jd_text: str, input_path: Path) -> Tuple[Dict[str, object], Dict[str, object], Dict[str, object]]:
+        canonical_to_terms = dict(self.taxonomy.canonical_to_terms)
+        category_map = {k: v["taxonomy_category"] for k, v in self.taxonomy.skill_meta.items()}
+        sub_category_map = {k: v["sub_category"] for k, v in self.taxonomy.skill_meta.items()}
+
+        keyword_json = self.extract_keywords(jd_text)
+        semantic_json = _extract_semantic_json(jd_text, keyword_json, category_map, sub_category_map, input_path)
+        combined_json = _combine_keyword_semantic_for_jd(
+            jd_text=jd_text,
+            keyword_json=keyword_json,
+            semantic_json=semantic_json,
+            canonical_to_terms=canonical_to_terms,
+            category_map=category_map,
+            sub_category_map=sub_category_map,
+            input_text_path=input_path,
+        )
+        return keyword_json, semantic_json, combined_json
+
+
+def _extract_keyword_json(jd_text: str, taxonomy_path: Path) -> Dict[str, object]:
+    extractor = LayerAExtractor(str(taxonomy_path), override_aliases=True, include_patterns=False)
+    return extractor.run(jd_text)
+
+
+def _extract_semantic_json(
+    jd_text: str,
+    keyword_json: Dict[str, object],
+    category_map: Dict[str, str],
+    sub_category_map: Dict[str, str],
+    input_path: Path,
+) -> Dict[str, object]:
+    keyword_for_semantic: Dict[str, dict] = {}
+    for skill, payload in keyword_json.items():
+        if str(skill).startswith("__") or not isinstance(payload, dict):
+            continue
+        canonical = normalize_skill_name(skill)
+        contexts = payload.get("contexts", [])
+        if not isinstance(contexts, list):
+            contexts = []
+        keyword_for_semantic[canonical] = {
+            "keyword_score": as_float(payload.get("confidence", 0.0), default=0.0),
+            "mentions": max(1, as_int(payload.get("mentions", 1), default=1)),
+            "contexts": [_normalize_context(c) for c in contexts],
+        }
+
+    fused_output = run_semantic_pipeline(jd_text, keyword_for_semantic)
+
+    semantic_json: Dict[str, object] = {}
+    all_skills = sorted(set(keyword_for_semantic.keys()) | set(fused_output.keys()))
+    for skill in all_skills:
+        canonical = normalize_skill_name(skill)
+        fused = fused_output.get(canonical, fused_output.get(skill, {}))
+        kw = keyword_for_semantic.get(canonical, {})
+
+        contexts = kw.get("contexts", []) or ["general"]
+        mentions = max(1, as_int(kw.get("mentions", 1), default=1))
+        category_name = category_map.get(canonical, "uncategorized")
+        sub_category_name = sub_category_map.get(canonical, "General")
+        is_soft = "soft" in category_name.lower()
+
+        semantic_json[canonical] = {
+            "confidence": as_float(fused.get("confidence", kw.get("keyword_score", 0.0)), default=0.0),
+            "source": list(fused.get("source", ["keyword"] if kw else ["semantic"])),
+            "mentions": mentions,
+            "contexts": contexts,
+            "category": "soft_skill" if is_soft else "hard_skill",
+            "taxonomy_category": category_name,
+            "sub_category": sub_category_name,
+            "sections": contexts,
+        }
+
+    semantic_json["__meta__"] = {
+        "input_path": str(input_path),
+        "semantic_device": get_model_device(),
+        "skills_count": len(all_skills),
+    }
+    return semantic_json
+
+
 def _combine_keyword_semantic_for_jd(
     jd_text: str,
     keyword_json: Dict[str, object],
@@ -507,11 +472,11 @@ def _combine_keyword_semantic_for_jd(
                     "sub_category": "",
                 },
             )
-            entry["mentions"] = max(entry["mentions"], _as_int(info.get("mentions", 0), default=0))
+            entry["mentions"] = max(entry["mentions"], as_int(info.get("mentions", 0), default=0))
             contexts = info.get("contexts", info.get("sections", []))
             if isinstance(contexts, list):
                 entry["contexts"].update(_normalize_context(c) for c in contexts)
-            confidence = _as_float(info.get("confidence", 0.0), default=0.0)
+            confidence = as_float(info.get("confidence", 0.0), default=0.0)
             if source_name == "keyword":
                 entry["source"].add("keyword")
                 entry["keyword_confidence"] = max(entry["keyword_confidence"], confidence)
@@ -520,11 +485,9 @@ def _combine_keyword_semantic_for_jd(
                 if not isinstance(declared_sources, list):
                     declared_sources = []
                 declared = {str(s).strip().lower() for s in declared_sources}
-
                 if "semantic" in declared:
                     entry["source"].add("semantic")
                     entry["semantic_confidence"] = max(entry["semantic_confidence"], confidence)
-
                 if "keyword" in declared and "keyword" not in entry["source"]:
                     entry["source"].add("keyword")
                     entry["keyword_confidence"] = max(entry["keyword_confidence"], confidence)
@@ -634,28 +597,14 @@ def main() -> None:
         raise FileNotFoundError(f"Taxonomy file not found: {args.taxonomy}")
 
     if args.device in {"cpu", "cuda"}:
-        import os
-
         os.environ["MODULE2_SEMANTIC_DEVICE"] = args.device
 
     jd_text = args.jd_text.read_text(encoding="utf-8", errors="ignore")
-    canonical_to_terms, category_map, sub_category_map = _load_taxonomy_maps(args.taxonomy)
+    scorer = JDRequirementScorer(args.taxonomy)
+    keyword_json, semantic_json, combined_json = scorer.score(jd_text, args.jd_text)
 
-    keyword_json = _extract_keyword_json(jd_text, args.taxonomy)
     _write_json(args.keyword_json, keyword_json)
-
-    semantic_json = _extract_semantic_json(jd_text, keyword_json, category_map, sub_category_map, args.jd_text)
     _write_json(args.semantic_json, semantic_json)
-
-    combined_json = _combine_keyword_semantic_for_jd(
-        jd_text=jd_text,
-        keyword_json=keyword_json,
-        semantic_json=semantic_json,
-        canonical_to_terms=canonical_to_terms,
-        category_map=category_map,
-        sub_category_map=sub_category_map,
-        input_text_path=args.jd_text,
-    )
     _write_json(args.combined_json, combined_json)
 
     print(f"Keyword JSON: {args.keyword_json}")

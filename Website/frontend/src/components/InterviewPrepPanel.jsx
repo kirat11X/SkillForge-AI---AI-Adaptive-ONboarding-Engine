@@ -1,11 +1,5 @@
 import { useState } from 'react'
-
-function difficultyClass(difficulty) {
-  const norm = String(difficulty || '').toLowerCase()
-  if (norm.includes('beginner') || norm.includes('easy')) return 'difficulty-beginner'
-  if (norm.includes('advanced') || norm.includes('hard')) return 'difficulty-advanced'
-  return 'difficulty-intermediate'
-}
+import { difficultyClass } from '../utils/formatting'
 
 function InterviewPrepPanel({
   interviewPrep,

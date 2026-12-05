@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Set
@@ -12,6 +13,18 @@ from typing import Any, Dict, List, Mapping, Optional, Set
 MODULE5_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = MODULE5_DIR.parent
 REPO_ROOT = PROJECT_ROOT.parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from shared.taxonomy import norm_text as _norm_text  # noqa: E402
+from shared.utils import (  # noqa: E402
+    as_float as _as_float,
+    as_int as _as_int,
+    clamp as _clamp,
+    dedupe_preserve_order as _unique_preserve_order,
+    load_json_dict as _load_json,
+)
+
 DEFAULT_RESUME_JSON = REPO_ROOT / "output" / "resume" / "module_2" / "Module_2_combined.json"
 DEFAULT_DATASET_JSON = MODULE5_DIR / "profession_mapping_engine_dataset_v7.json"
 DEFAULT_OUTPUT_JSON = REPO_ROOT / "output" / "module_5" / "profession_mapping_output.json"
@@ -30,52 +43,8 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _load_json(path: Path) -> Dict[str, Any]:
-    if not path.exists():
-        raise FileNotFoundError(f"JSON file not found: {path}")
-
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError(f"Expected a top-level JSON object in {path}")
-    return data
-
-
-def _norm_text(value: object) -> str:
-    cleaned = str(value or "").strip().lower()
-    return re.sub(r"\s+", " ", cleaned)
-
-
 def _compact_text(value: object) -> str:
     return re.sub(r"[^a-z0-9]+", "", _norm_text(value))
-
-
-def _as_float(value: object, default: float = 0.0) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def _as_int(value: object, default: int = 0) -> int:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def _clamp(value: float, lower: float = 0.0, upper: float = 1.0) -> float:
-    return max(lower, min(upper, value))
-
-
-def _unique_preserve_order(values: List[str]) -> List[str]:
-    seen = set()
-    ordered: List[str] = []
-    for value in values:
-        if value in seen:
-            continue
-        seen.add(value)
-        ordered.append(value)
-    return ordered
 
 
 def _format_template(template: str, replacements: Mapping[str, str]) -> str:
@@ -987,6 +956,17 @@ def build_profession_mapping(resume_data: Mapping[str, Any], dataset: Mapping[st
     }
 
 
+class ProfessionMapper:
+    """Role-matching engine ranking candidate resumes against profession vectors."""
+
+    def __init__(self, dataset: Mapping[str, Any]) -> None:
+        self.dataset = dataset
+
+    def map_resume(self, resume_data: Mapping[str, Any]) -> Dict[str, Any]:
+        """Compute ranked best-fit professions and core skill overlaps."""
+        return build_profession_mapping(resume_data, self.dataset)
+
+
 def main() -> None:
     args = _parse_args()
     resume_json = args.resume_json or args.resume_json_pos or DEFAULT_RESUME_JSON
@@ -995,7 +975,7 @@ def main() -> None:
 
     resume_data = _load_json(resume_json)
     dataset = _load_json(dataset_json)
-    output = build_profession_mapping(resume_data, dataset)
+    output = ProfessionMapper(dataset).map_resume(resume_data)
 
     output_json.parent.mkdir(parents=True, exist_ok=True)
     output_json.write_text(json.dumps(output, indent=2), encoding="utf-8")

@@ -13,7 +13,7 @@ SkillForge AI is an explainable career development and onboarding engine that co
 | Deliverable | Implementation in SkillForge AI |
 | --- | --- |
 | **1. User Onboarding** | Resume upload (`.pdf`/`.docx`) + JD paste/upload (`POST /analyze`) **and** **Quick Student Profile** tab (`POST /analyze-profile` for students without a resume) |
-| **2. Career Exploration** | 57+ O*NET-aligned roles (`profession_mapping_engine_dataset_v7.json`), Top 3 role cards, and interactive **Track Switcher** |
+| **2. Career Exploration** | 57 O*NET-aligned roles (`profession_mapping_engine_dataset_v7.json`), Top 3 role cards, and interactive **Track Switcher** |
 | **3. Skill Assessment** | Hybrid Keyword + Semantic extraction, calendar-union FTE experience estimation, and **Skill Inspector Drawer** verification |
 | **4. AI Skill Gap Analysis** | Deterministic Module 4 (`direct_gap_score` & `adjusted_gap_score`) + Module 8 explainability traces |
 | **5. Personalised Roadmap & Weekly Timeline** | Interactive `@xyflow/react` + `elkjs` layered DAG, exact **PCKP MILP** time-budget solver (`POST /reoptimize`), and **Week-by-Week Schedule Table** |
@@ -25,7 +25,7 @@ SkillForge AI is an explainable career development and onboarding engine that co
 
 | Component | Model / Algorithm / Library | Role & Transparency |
 | --- | --- | --- |
-| **Semantic Skill Matching** | `sentence-transformers/all-MiniLM-L6-v2` (PyTorch CPU) + `.npz` cache | Local 384-d embeddings over canonical 1,575-skill taxonomy |
+| **Semantic Skill Matching** | `sentence-transformers/all-MiniLM-L6-v2` (PyTorch CPU) + `.npz` cache | Local 384-d embeddings over 1,564 canonical skills (1,575 taxonomy entries) |
 | **Dependency Graph & Scheduling** | `NetworkX` DAG + `scipy.optimize.milp` (HiGHS PCKP solver) | Deterministic topological phasing and exact study-budget optimization |
 | **Executive Advisor (Local-First)** | Deterministic Heuristic Engine (default `AI_ADVISOR_PROVIDER=local`) | Zero external calls by default; optional `google-genai` (`gemini-3.5-flash-lite`) with **EU AI Act Art. 50** provenance & strict PII isolation |
 | **Document Parsing** | `pypdf` + `pdfplumber` + `python-docx` | MIT/BSD parsing with `iter_inner_content()`, DrawingML text boxes, and Zip-Slip/ZIP-bomb guards |
@@ -144,10 +144,18 @@ flowchart LR
     R --> S([Module 8 Final Learning Roadmap])
 ```
 
-## Module Breakdown (Detailed)
+## Module Breakdown & OOD Architecture
+
+All 8 pipeline stages live in [`pipeline/skillforge Ai/skillforge Ai/`](pipeline/skillforge%20Ai/skillforge%20Ai/) and execute in memory through [`SkillForgePipeline`](pipeline/skillforge%20Ai/skillforge%20Ai/inprocess_pipeline.py) (`inprocess_pipeline.py`), backed by shared OOD components in [`shared/`](pipeline/skillforge%20Ai/skillforge%20Ai/shared/):
+
+- `shared/taxonomy.py` (`SkillTaxonomy`): Single source of truth for the canonical 1,564-skill inventory, aliases, and patterns (`skill_taxonomy_500plus(1).json`).
+- `shared/doc_parser.py` (`SectionedDocumentParser`): Shared PDF/DOCX extraction base class with `pypdf`, `pdfplumber`, and `python-docx` support.
+- `shared/semantic_pipeline.py` (`SemanticPipeline`) & `shared/fusion.py` (`SkillSignalFusion`): Unified semantic matching + keyword fusion reused across both Resume and JD flows.
+- `shared/resource_catalog.py` (`ResourceCatalog`): Shared alias normalization, placeholder filtering, fallback buckets, and resource curation across Modules 6 and 7.
+- `shared/prerequisites.py` & `shared/utils.py`: Implied prerequisite inference and shared numeric/regex helpers.
 
 ### Module 1: Document Intake + Parse Extraction
-Path: `module_1_Parse_extractor/main_extraction.py`
+Path: `module_1_Parse_extractor/main_extraction.py` (`ResumeParser(SectionedDocumentParser)`)
 
 Input:
 - Resume PDF
@@ -178,11 +186,11 @@ Pipeline output location:
 ### Module 2: Resume Skill Engine (Keyword + Semantic)
 
 #### Module 2A: Keyword Extraction
-Path: `module2/module2_Keyword/lay1.py`
+Path: `module2/module2_Keyword/lay1.py` (`LayerAExtractor`)
 
 Core approach:
-- Taxonomy-driven exact/alias skill matching
-- Section-aware context tracking
+- `SkillTaxonomy`-driven exact/alias skill matching with configurable alias precedence (`build_term_index`)
+- Section-aware context tracking and evidence snippet extraction
 - Mention counting and confidence score
 
 Output file:
@@ -207,12 +215,12 @@ Output JSON shape (conceptual):
 ```
 
 #### Module 2B: Semantic Extraction
-Path: `module2/module2_semantic/generate_resume_skill_json.py`
+Paths: `shared/semantic_pipeline.py` (`SemanticPipeline`) + compatibility shims in `module2/module2_semantic/` (`generate_resume_skill_json.py`, `personB_pipeline.py`, `fusion.py`)
 
 Core approach:
-- Embeddings with `SentenceTransformer(all-MiniLM-L6-v2)`
+- Embeddings with `SentenceTransformer(all-MiniLM-L6-v2)` over cached `.npz` skill matrices
 - Detects semantic equivalence where exact keywords are missing
-- Fuses keyword evidence + semantic signals
+- Fuses keyword evidence + semantic signals via `SkillSignalFusion`
 
 Output file:
 - `output/resume/module_2/B/layer_a_semantic_resume.json`
@@ -221,7 +229,7 @@ Why this matters:
 - Example: "built image recognition pipeline" can map toward "computer vision" even if exact phrase is absent.
 
 #### Module 2C : Fusion & Experience Strength Engine
-Path: `module2/combine.py`
+Path: `module2/combine.py` (`SkillScoreCombiner`)
 
 Formula implemented:
 - `SkillScore = SectionWeight + FrequencyWeight + ContextWeight (+ EducationScore)`
@@ -239,7 +247,7 @@ Output JSON includes:
 
 #### JD Parse Extraction
 Paths:
-- `module_3_jd/main_extraction.py`
+- `module_3_jd/main_extraction.py` (`JobDescriptionParser(SectionedDocumentParser)`)
 - `module_3_jd/run_jd_parser.py`
 
 Extracts structured JD sections such as:
@@ -250,11 +258,11 @@ Outputs:
 - `output/jd/module_3/jd_parsed_output.json`
 
 #### JD Keyword + Semantic + Weighted Scoring
-Path: `module_3_jd/jd_req/run_jd_scoring_pipeline.py`
+Path: `module_3_jd/jd_req/run_jd_scoring_pipeline.py` (`JDRequirementScorer`)
 
 Core approach:
-- Runs keyword layer + semantic layer on JD text
-- Detects priority language like: `mandatory`, `must have`, `required`, `preferred`, `good to have`
+- Reuses canonical `LayerAExtractor` (`override_aliases=True, include_patterns=False`) and `SemanticPipeline` on JD text (eliminating duplicate JD extractors)
+- Detects priority language like: `mandatory`, `must have`, `required`, `preferred`, `good to have`, plus boilerplate-filtered experience years
 - Produces requirement weights with phrase and context signals
 
 Outputs:
@@ -263,56 +271,59 @@ Outputs:
 - `output/jd/module_3/COMBINED/layer_a_combined_scored.json`
 
 ### Module 4: Gap Extraction Engine
-Path: `module4/gapengine.py`
+Path: `module4/gapengine.py` (`GapAnalyzer`)
 
 Inputs:
 - Resume combined skill JSON
 - JD combined weighted JSON
 
 Core logic:
-- Compares normalized resume score vs JD score per skill
-- We incorporate candidate seniority and JD expectations using dynamic level normalization.
-- Produces gap score + classification + action priority
+- Compares normalized resume score vs. JD score per skill
+- Applies dynamic candidate-vs-JD level normalization and OR-clause satisfaction (`"Python, Bash, or Go"`)
+- Produces non-negative deficit magnitudes (`gap_score`), surplus, classification, and action priority
 
 Gap output file:
 - `output/module_4/gapengine_output.json`
 
-`Gap score is computed as (JD Requirement − Resume Strength), where higher positive values indicate stronger skill gaps and higher priority for upskilling.`
+`Gap score is computed as max(0, adjusted_jd_score − resume_score), where higher positive values indicate stronger skill gaps and higher priority for upskilling.`
 
 Output JSON shape (conceptual):
 ```json
 {
-	"sql": {
-		"resume_score": 3.2,
-		"jd_score": 8.4,
-		"gap_score": -5.2,
-		"status": "exceeds",
-		"level": "Moderate Gap",
-		"action": "important",
+	"kubernetes": {
+		"resume_score": 1.6,
+		"jd_score": 4.23,
+		"direct_gap_score": 2.63,
+		"adjusted_gap_score": 2.63,
+		"gap_score": 2.63,
+		"surplus_score": 0.0,
+		"status": "partial_match",
+		"level": "Slight Gap",
+		"action": "low priority",
 		"category": "hard_skill",
-		"taxonomy_category": "Data"
+		"taxonomy_category": "Cloud"
 	}
 }
 ```
 
 ### Module 5: Profession Mapping Engine
-Path: `module5/profession_mapper.py`
+Path: `module5/profession_mapper.py` (`ProfessionMapper`)
 
 Inputs:
 - Resume combined skill scores
 
 Core approach:
-- Uses O*NET-inspired profession dataset
+- Uses O*NET-inspired profession dataset (`profession_mapping_engine_dataset_v7.json`, 57 roles)
 - Matches resume skill vector against profession role vectors
-- Uses cosine similarity to predict best-fit roles
+- Uses cosine similarity with role priors, level bias, generic-skill caps, and core overlap signals to predict best-fit roles
 
 Output file:
 - `output/module_5/profession_mapping_output.json`
 
 Output JSON includes top-matching professions with similarity scores and skill matches/gaps.
 
-### Module 6: Adaptive Path Engine
-Path: `module6/graph_info.py`
+### Module 6: Adaptive Path Engine & PCKP Time-Budget Optimizer
+Paths: `module6/graph_info.py` (`GraphEngine`), `module6/pckp_optimizer.py` (`PCKPOptimizer`), `module6/graph_browser.py`
 
 Inputs:
 - Gap JSON (Module 4 output)
@@ -320,38 +331,31 @@ Inputs:
 - Skill dependency graph and dataset
 
 Core approach:
-- Constructs a directed skill dependency graph and performs prerequisite-aware scheduling using topological ordering to generate optimized learning sequences
-- Computes priority formula: `Priority = Gap × JD Importance × Dependency Weight`
-- Generates temporally structured (week-wise) learning roadmaps using dependency-aware topological scheduling
+- Constructs separate Target JD and Profession directed skill dependency DAGs and performs prerequisite-aware topological ordering (`Phase 1..N`)
+- Computes priority formula: `Priority = (EffectiveGap × EffectiveImportance × DependencyWeight) / (Difficulty + 0.1)`
+- Solves exact Precedence-Constrained Knapsack Optimization (PCKP via `scipy.optimize.milp`) over study-hour budgets
 - Ensures prerequisites are taught before dependent skills
 
-Output file:
+Output files:
 - `output/module_6/adaptive_path_output.json`
-- `output/module_6/Graphs`
-Key features:
-- Skill dependency graph ensures prerequisites are taught first
-- Difficulty scoring per skill
-- Resource attachment from dataset
+- `output/module_6/Graphs/` (optional HTML graph exports in CLI runs)
 
-### Module 7: Learning Resource Layer
-Path: `module7/resource_layer.py`
+### Module 7: Learning Resource & Portfolio Project Layer
+Paths: `module7/resource_layer.py` (`LearningResourceLayer`), `module7/project_recommender.py` (`ProjectRecommender`)
 
 Inputs:
 - Adaptive path output (Module 6)
-- Static resource mapping JSON
-- Dataset resources
+- Curated static resource catalog (`module7/resources.json`, 1,717 skill bundles / 3,531 entries) & portfolio catalog (`module7/projects.json`, 36 projects)
 
 Core approach:
-- Attaches curated learning resources to each skill in the learning path
-- Priority order: module7 static JSON → module5 dataset → module6 embedded
-- Ensures 2-3 named resources per skill (configurable)
-- Falls back to categorical buckets (cloud, devops, data, etc.) if unavailable
+- Composes `ResourceCatalog` to attach 2–3 verified, placeholder-filtered resources per skill in priority order (`module7 static JSON → module5 dataset → categorical fallbacks`)
+- Matches up to 4 hands-on portfolio projects to close remaining gap skills and reinforce target role readiness
 
 Output file:
 - `output/module_7/learning_resources_output.json`
 
-### Module 8: Final Learning Roadmap
-Path: `module8/reasoning_engine.py`
+### Module 8: Final Reasoning & Explainability Engine
+Path: `module8/reasoning_engine.py` (`ReasoningEngine`)
 
 Inputs:
 - Module 4 gap output (`output/module_4/gapengine_output.json`)
@@ -422,69 +426,80 @@ CLI options (optional):
 
 
 ## Run The Full Pipeline
-From the repo root (this directory):
+From the repository root:
 
 ```bash
-python run_pipeline.py
+.venv/bin/python pipeline/run_pipeline.py
 ```
 
-Default pipeline inputs in `run_pipeline.py`:
-- Resume: `main_Resume-2.pdf`
-- JD: `System Software Engineer.pdf`
+Default pipeline inputs in `pipeline/run_pipeline.py`:
+- Resume: `pipeline/main_Resume-2.pdf`
+- JD: `pipeline/System Software Engineer.pdf`
+- Output directory: `pipeline/output/` (override with `--output-dir`; runtime outputs are gitignored)
 
-Main generated outputs:
-- `output/resume/module_1/*.txt`
-- `output/resume/module_2/A/layer_a_keywords.json`
-- `output/resume/module_2/B/layer_a_semantic_resume.json`
-- `output/resume/module_2/Module_2_combined.json`
-- `output/jd/module_3/jd_parsed_output.json`
-- `output/jd/module_3/COMBINED/layer_a_combined_scored.json`
-- `output/module_4/gapengine_output.json`
-- `output/module_5/profession_mapping_output.json`
-- `output/module_6/adaptive_path_output.json`
-- `output/module_6/Graphs`
-- `output/module_7/learning_resources_output.json`
-- `output/module_8/reasoning_trace_output.json`
-- `output/module_8/reasoning_trace.txt`
+Main generated outputs inside `--output-dir`:
+- `resume/module_1/*.txt`
+- `resume/module_2/A/layer_a_keywords.json`
+- `resume/module_2/B/layer_a_semantic_resume.json`
+- `resume/module_2/Module_2_combined.json`
+- `jd/module_3/jd_parsed_output.json`
+- `jd/module_3/COMBINED/layer_a_combined_scored.json`
+- `module_4/gapengine_output.json`
+- `module_5/profession_mapping_output.json`
+- `module_6/{adaptive_path_output.json,roadmap_jd.json,roadmap_profession.json,Graphs/*.html}`
+- `module_7/learning_resources_output.json`
+- `module_8/{reasoning_trace_output.json,reasoning_trace.txt}`
 
 
 ## Suggested Local Setup
-Python 3.10+ is recommended.
+Python 3.10+ (3.11 tested) is recommended.
 
 Install dependencies:
 ```bash
-pip install -r requirements.txt
+pip install -r "pipeline/skillforge Ai/skillforge Ai/requirements.txt"
+pip install -r Website/backend/requirements.txt
+pip install -r requirements-dev.txt
 ```
 
 Notes:
-- Semantic modules auto-select CPU/CUDA.
-- If `sentence-transformers` is missing, semantic extraction will fail until installed.
+- Semantic modules auto-select CPU/CUDA and cache canonical embeddings in `.npz`.
+- If `sentence-transformers` is unavailable, semantic matching falls back gracefully to keyword scores.
 
 ## Website & Web Interface
 
-The SkillForge project includes a full-stack web application that provides a user-friendly interface to the AI pipeline. Users can upload resumes and job descriptions through the browser, and the system returns interactive visualizations and detailed roadmaps.
+The SkillForge project includes a full-stack web application that exposes the 8-module AI pipeline over FastAPI and renders interactive roadmaps, gap analytics, and career advisory plans in React.
 
 ### Architecture Overview
 
-```
+```text
 Website/
-├── backend/          → FastAPI REST API server
-│   ├── main.py       → Application entry point
-│   ├── routes/       → API endpoint definitions
-│   ├── services/     → Business logic (pipeline integration)
-│   ├── utils/        → Helper utilities
-│   ├── uploads/      → Temporary file storage
+├── backend/                        → FastAPI REST API server
+│   ├── main.py                     → App entrypoint, CORS, security headers, SlidingWindowRateLimiter
+│   ├── routes/
+│   │   ├── analyze.py              → POST /analyze multipart PDF/DOCX upload endpoint
+│   │   ├── profile.py              → POST /analyze-profile (StudentProfileSynthesizer)
+│   │   └── reoptimize.py           → POST /reoptimize (RoadmapReoptimizerService / PCKP solver)
+│   ├── services/
+│   │   ├── pipeline_service.py     → SkillForgeAnalysisService orchestrating inprocess_pipeline
+│   │   └── gemini_service.py       → CareerAdvisorService (local heuristic + optional Gemini)
+│   ├── utils/
+│   │   ├── parser.py               → DashboardResponseBuilder, WeeklyTimelineBuilder, InterviewPrepGenerator
+│   │   └── validation.py           → UploadValidator (magic-byte, Zip-Slip, ZIP-bomb guards)
 │   └── requirements.txt
-└── frontend/         → React + Vite SPA
-    ├── src/          → React components and pages
-    ├── public/       → Static assets
-    ├── package.json  → Dependencies
-    └── vite.config.js → Build configuration
+└── frontend/                       → React 19 + Vite SPA
+    ├── src/
+    │   ├── pages/                  → ResumeAnalyzerPage.jsx
+    │   ├── components/             → UploadCard, ResultsDashboard, AICareerAdvisorCard, SkillTable,
+    │   │                             RoleMatchSection, RoadmapDag, SkillInspectorDrawer, WeeklyTimelineTable,
+    │   │                             ProjectRecommendations, InterviewPrepPanel, ReasoningTracePanel, ProgressTrackerBar
+    │   ├── utils/                  → apiClient.js (SkillForgeApiClient), formatting.js, clientReoptimizer.js
+    │   ├── data/                   → demoSnapshots.js (instant offline Demo Mode)
+    │   └── styles/                 → app.css
+    ├── package.json                → Dependencies & scripts
+    └── vite.config.js              → Proxy /api -> http://127.0.0.1:8000
 ```
 
 ### Backend Setup (FastAPI API Server)
-
-The backend is a FastAPI application that orchestrates the SkillForge pipeline and exposes RESTful endpoints.
 
 Path: `Website/backend/`
 
@@ -493,95 +508,60 @@ Path: `Website/backend/`
 pip install -r Website/backend/requirements.txt
 ```
 
-**Main dependencies:**
-- `fastapi` - Web framework
-- `uvicorn[standard]` - ASGI server with optimized features
-- `python-multipart` - File upload handling
-
 **Key features:**
-- CORS middleware enabled for cross-origin requests
-- Health check endpoint (`/health`)
-- Resume analysis endpoint (`POST /analyze`)
+- CORS middleware, security response headers (`X-Request-ID`, `nosniff`, `DENY`), and `SlidingWindowRateLimiter` on `POST /analyze`
+- Strict upload hardening (`UploadValidator` checking `.pdf` magic bytes, `.docx` Zip-Slip paths, uncompressed size, and compression ratio)
+- Unified response shaping via `SkillForgeAnalysisService` & `DashboardResponseBuilder`
 
 **API Endpoints:**
 
-| Endpoint | Method | Purpose | Parameters |
-|----------|--------|---------|------------|
+| Endpoint | Method | Purpose | Input |
+|----------|--------|---------|-------|
 | `/health` | GET | Check API server status | None |
-| `/analyze` | POST | Analyze resume and optionally compare with JD | `file` (resume PDF/DOCX), `job_description` (optional JD PDF/DOCX) |
+| `/analyze` | POST | Analyze resume and optionally compare with JD | Multipart: `file` (PDF/DOCX), optional `job_description` or `job_description_text`, `infer_prerequisites`, `excluded_prerequisites` |
+| `/analyze-profile` | POST | Synthesize roadmap for students without a resume | JSON (`ProfileAnalyzeRequest`: education, interests, skills, target role, study schedule) |
+| `/reoptimize` | POST | Solve PCKP time-budget roadmap slice dynamically | JSON (`ReoptimizeRequest`: roadmapItems, edges, budgetHours, completedSkills, excludedPrerequisites) |
 
 **Running the backend:**
+From the repository root (required for package resolution `Website/backend`):
 ```bash
-cd Website/backend
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn backend.main:app --app-dir Website --reload --host 0.0.0.0 --port 8000
+```
+
+Or launch both backend and frontend together with a single command:
+```bash
+.venv/bin/python run_system.py
 ```
 
 The API will be available at `http://localhost:8000` with interactive docs at `http://localhost:8000/docs`.
 
 ### Frontend Setup (React + Vite)
 
-The frontend is a modern React SPA using Vite for fast development and optimized production builds.
-
 Path: `Website/frontend/`
 
-**Main dependencies:**
-- `react` - UI framework
-- `react-dom` - React DOM rendering
-
-**Install dependencies:**
+**Install dependencies & run dev server:**
 ```bash
 cd Website/frontend
 npm install
+npm run dev     # http://localhost:5173 (proxies /api -> http://127.0.0.1:8000)
 ```
 
 **Available scripts:**
 - `npm run dev` - Start development server with hot reload
-- `npm run build` - Build optimized production bundle
-- `npm run lint` - Run ESLint code quality checks
+- `npm run lint` - Run ESLint checks
+- `npm run build` - Build optimized production bundle (`dist/`)
 - `npm run preview` - Preview production build locally
-
-**Running the frontend (development):**
-```bash
-cd Website/frontend
-npm run dev
-```
-
-The development server typically runs at `http://localhost:5173` (Vite default).
-
-### Running the Full Web Application
-
-To run both backend and frontend together:
-
-**Terminal 1 (Backend):**
-```bash
-cd Website/backend
-pip install -r requirements.txt
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
-```
-
-**Terminal 2 (Frontend):**
-```bash
-cd Website/frontend
-npm install
-npm run dev
-```
-
-Then open your browser to the frontend URL (typically `http://localhost:5173`).
 
 ### Workflow
 
-1. User uploads a resume (PDF or DOCX) through the web interface
-2. Optionally uploads a job description (PDF or DOCX) for targeted gap analysis
-3. Frontend sends files to backend `/analyze` endpoint
-4. Backend triggers the full SkillForge pipeline:
-   - Module 1-8 execute sequentially
-   - Outputs are processed into visualization data
-5. Results returned to frontend as JSON
-6. Frontend renders interactive visualizations:
-   - Skill radar charts (resume vs JD)
-   - Learning roadmap timeline
-   - Gap priorities
-   - Reasoning explanations
+1. User uploads a resume (`.pdf`/`.docx`) with an optional JD, fills in the **Quick Student Profile**, or selects an instant **Demo Mode** snapshot (`?demo=kritansh-ubs-gto`).
+2. `SkillForgeApiClient` calls `/analyze` or `/analyze-profile`, executing `SkillForgePipeline` (Modules 1–8) in memory.
+3. `DashboardResponseBuilder` returns structured overview metrics, skill gaps, roles, DAG nodes/edges, weekly timeline, projects, interview prep, advisor brief, and Module 8 reasoning traces.
+4. Frontend renders:
+   - AI Career Advisor Executive Brief & verified prerequisite toggles
+   - Resume vs. JD Gap Status comparison bar, Best-Fit Role cards, and expandable Hard/Soft Skill tables
+   - Interactive layered `@xyflow/react` + `elkjs` Roadmap DAG + live **PCKP Study Budget slider** (`POST /reoptimize`)
+   - Skill Inspector Drawer, Week-by-Week Schedule, Practical Portfolio Projects, Interview Prep Panel, and Progress Tracker Bar (`localStorage`)
 
 ### Production Build
 
@@ -619,17 +599,18 @@ This project presents an AI-driven, adaptive onboarding engine that transforms s
 
 ## Current Implementation Status
 
-- In-process 8-module pipeline (`inprocess_pipeline.py`) with singleton `all-MiniLM-L6-v2` + `.npz` canonical 1,575-skill taxonomy cache (~1.4s per request)
-- Module 1: Resume parser (`pypdf` + `pdfplumber` + `python-docx` with Zip-Slip/ZIP-bomb upload hardening)
-- Module 2: Resume skill extraction (keyword Layer A + semantic Layer B + calendar-union FTE experience estimation)
-- Module 3: JD parser + non-saturating requirement weighting (mandatory/required/preferred + local years)
-- Module 4: Gap extraction (`direct_gap_score` & `adjusted_gap_score`, resume vs JD comparison)
-- Module 5: Profession mapping (O*NET-inspired cosine similarity across 57+ roles)
-- Module 6: Adaptive path with skill dependency graph (`NetworkX`) + exact PCKP time-budget MILP solver (`scipy.optimize.milp` via `POST /reoptimize`)
-- Module 7: Learning resource layer (1,717+ curated resources with platform, duration, free/paid, and verified `https://` URLs)
-- Module 8: Reasoning trace generator + local-first AI Career Advisor (`AI_ADVISOR_PROVIDER=local` default, optional `google-genai` `gemini-3.5-flash-lite` with EU AI Act Art. 50 provenance)
-- Frontend: React 19 + Vite interactive layered DAG (`@xyflow/react` + `elkjs`), Skill Inspector Drawer, Track Switcher, and Study Budget slider
-- Deployment & Tests: `Dockerfile.cloudrun` (Google Cloud Run), `Dockerfile.space` (HF Spaces), `HOSTING.md`, and 38-test `pytest` suite + CI workflow
+- In-process 8-module OOD orchestrator (`SkillForgePipeline` in `inprocess_pipeline.py`) with singleton `all-MiniLM-L6-v2` + `.npz` cache over 1,564 canonical skills (1,575 taxonomy entries, ~1.4s per request)
+- Shared pipeline layer (`shared/`): `SkillTaxonomy`, `SectionedDocumentParser`, `SemanticPipeline`, `SkillSignalFusion`, `ResourceCatalog`, `prerequisites.py`, and `utils.py`
+- Module 1: `ResumeParser` (`pypdf` + `pdfplumber` + `python-docx` with Zip-Slip/ZIP-bomb upload hardening)
+- Module 2: Resume skill extraction (`LayerAExtractor` keyword + `SemanticPipeline` semantic + `SkillScoreCombiner` with calendar-union FTE experience estimation)
+- Module 3: `JobDescriptionParser` + `JDRequirementScorer` non-saturating requirement weighting (mandatory/required/preferred + local years)
+- Module 4: `GapAnalyzer` (`direct_gap_score` & `adjusted_gap_score`, resume vs. JD comparison with OR-clause satisfaction)
+- Module 5: `ProfessionMapper` (O*NET-inspired cosine similarity across 57 roles)
+- Module 6: `GraphEngine` skill dependency DAG + `PCKPOptimizer` exact time-budget MILP solver (`scipy.optimize.milp` via `POST /reoptimize`)
+- Module 7: `LearningResourceLayer` (1,717 skill bundles / 3,531 curated entries with verified `https://` URLs) + `ProjectRecommender` (36 curated portfolio projects)
+- Module 8: `ReasoningEngine` + local-first `CareerAdvisorService` (`AI_ADVISOR_PROVIDER=local` default, optional `google-genai` `gemini-3.5-flash-lite` with EU AI Act Art. 50 provenance)
+- Frontend: React 19 + Vite interactive layered DAG (`@xyflow/react` + `elkjs`), `SkillTable`, `RoleMatchSection`, `SkillInspectorDrawer`, Track Switcher, Study Budget slider, Weekly Schedule, Portfolio Projects, Interview Prep, and offline Demo Mode
+- Deployment & Tests: `Dockerfile.cloudrun` (Google Cloud Run), `Dockerfile.space` (HF Spaces), `docker-compose.yml`, `HOSTING.md`, CI workflow, and 44-test `pytest` suite + ESLint/Vite production build
 
 ## Known Limitations:
 

@@ -4,81 +4,8 @@ import LoadingState from '../components/LoadingState'
 import ResultsDashboard from '../components/ResultsDashboard'
 import UploadCard from '../components/UploadCard'
 import { DEMO_SNAPSHOTS, DEMO_SNAPSHOT_MAP } from '../data/demoSnapshots'
-
-// Hosted builds set VITE_API_URL to the backend's public URL; local dev and docker use the '/api' proxy.
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api'
-).replace(/\/$/, '')
-
-async function analyzeResume({
-  resumeFile,
-  jdFile,
-  jdText,
-  jdMode,
-  inferPrerequisites = true,
-  excludedPrerequisites = [],
-}) {
-  const formData = new FormData()
-  formData.append('file', resumeFile)
-  formData.append('infer_prerequisites', String(Boolean(inferPrerequisites)))
-  if (excludedPrerequisites.length > 0) {
-    formData.append('excluded_prerequisites', JSON.stringify(excludedPrerequisites))
-  }
-  if (jdMode === 'file' && jdFile) {
-    formData.append('job_description', jdFile)
-  } else if (jdMode === 'text' && jdText && jdText.trim()) {
-    formData.append('job_description_text', jdText.trim())
-  }
-
-  const response = await fetch(`${API_BASE_URL}/analyze`, {
-    method: 'POST',
-    body: formData,
-  })
-
-  if (!response.ok) {
-    const errorPayload = await response.json().catch(() => ({}))
-    throw new Error(errorPayload.detail || 'Pipeline failed')
-  }
-  return response.json()
-}
-
-async function analyzeProfile(profilePayload) {
-  const goal = String(profilePayload.careerGoal || '').trim()
-  const targetRole = !goal || goal.toLowerCase().startsWith('not sure') ? 'Not sure' : goal
-  const response = await fetch(`${API_BASE_URL}/analyze-profile`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      education: profilePayload.education,
-      interests: profilePayload.interests,
-      currentSkills: profilePayload.currentSkills,
-      targetRole,
-      experienceLevel: String(profilePayload.experienceLevel || 'beginner').toLowerCase(),
-      hoursPerWeek: Number(profilePayload.hoursPerWeek || 10),
-      targetWeeks: Number(profilePayload.targetWeeks || 12),
-      inferPrerequisites: Boolean(profilePayload.inferPrerequisites ?? true),
-    }),
-  })
-
-  if (!response.ok) {
-    const errorPayload = await response.json().catch(() => ({}))
-    throw new Error(errorPayload.detail || `Profile analysis failed (${response.status})`)
-  }
-  return response.json()
-}
-
-function getAnalysisKey(data) {
-  if (!data) return 'none'
-  const raw =
-    data.analysisId ||
-    data.id ||
-    [
-      data.fileName || 'profile',
-      data.overview?.bestFitRole || 'role',
-      data.overview?.targetRole || 'none',
-    ].join('::')
-  return String(raw)
-}
+import { apiClient, getEffectiveApiBaseUrl, setStoredApiBaseUrl } from '../utils/apiClient'
+import { getAnalysisKey } from '../utils/formatting'
 
 const VISIBLE_DEMO_SNAPSHOTS = DEMO_SNAPSHOTS.filter((snap) => snap.id !== 'student-explorer')
 
@@ -99,6 +26,32 @@ function ResumeAnalyzerPage() {
     initialDemoId ? DEMO_SNAPSHOT_MAP[initialDemoId]?.data || null : null,
   )
   const [lastParams, setLastParams] = useState(null)
+  const [serverUrlInput, setServerUrlInput] = useState(() => getEffectiveApiBaseUrl())
+  const [serverStatus, setServerStatus] = useState('')
+
+  const handleSaveServerUrl = () => {
+    setStoredApiBaseUrl(serverUrlInput)
+    setServerUrlInput(getEffectiveApiBaseUrl())
+    setServerStatus(`Saved endpoint: ${getEffectiveApiBaseUrl()}`)
+  }
+
+  const handleResetServerUrl = () => {
+    setStoredApiBaseUrl('')
+    const fallback = getEffectiveApiBaseUrl()
+    setServerUrlInput(fallback)
+    setServerStatus(`Reset endpoint to default (${fallback})`)
+  }
+
+  const handleTestServer = async () => {
+    setStoredApiBaseUrl(serverUrlInput)
+    setServerStatus('Checking /health...')
+    try {
+      const payload = await apiClient.checkHealth()
+      setServerStatus(`Connected (${payload?.status || 'ok'}) at ${apiClient.baseUrl}`)
+    } catch (err) {
+      setServerStatus(`Unreachable (${err.message}) at ${apiClient.baseUrl}`)
+    }
+  }
 
   const loadDemoSnapshot = (demoId) => {
     const snap = DEMO_SNAPSHOT_MAP[demoId]
@@ -139,7 +92,7 @@ function ResumeAnalyzerPage() {
     }
     setLastParams(requestParams)
     try {
-      const data = await analyzeResume(requestParams)
+      const data = await apiClient.analyzeResume(requestParams)
       setResult(data)
     } catch (error) {
       setErrorMessage(
@@ -163,7 +116,7 @@ function ResumeAnalyzerPage() {
     }
     setLastParams(requestParams)
     try {
-      const data = await analyzeProfile(requestParams)
+      const data = await apiClient.analyzeProfile(requestParams)
       setResult(data)
     } catch (error) {
       setErrorMessage(
@@ -258,11 +211,50 @@ function ResumeAnalyzerPage() {
       )}
 
       {!activeDemoId && (
-        <UploadCard
-          onAnalyze={handleAnalyze}
-          onAnalyzeProfile={handleAnalyzeProfile}
-          isLoading={isLoading}
-        />
+        <>
+          <UploadCard
+            onAnalyze={handleAnalyze}
+            onAnalyzeProfile={handleAnalyzeProfile}
+            isLoading={isLoading}
+          />
+          <details className="panel" style={{ maxWidth: '700px', margin: '0 auto 1.25rem', padding: '0.85rem 1.15rem' }}>
+            <summary style={{ cursor: 'pointer', fontSize: '0.88rem', color: 'var(--muted)', fontWeight: 600 }}>
+              Local / Mobile Backend Endpoint ({apiClient.baseUrl})
+            </summary>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.75rem', alignItems: 'center' }}>
+              <input
+                type="url"
+                value={serverUrlInput}
+                onChange={(e) => setServerUrlInput(e.target.value)}
+                placeholder="http://10.0.2.2:8000 or http://192.168.1.10:8000"
+                aria-label="Backend server URL"
+                style={{
+                  flex: '1 1 240px',
+                  padding: '0.45rem 0.7rem',
+                  borderRadius: '10px',
+                  border: '1px solid var(--stroke)',
+                  background: 'rgba(13, 19, 36, 0.9)',
+                  color: 'var(--text)',
+                  fontSize: '0.85rem',
+                }}
+              />
+              <button type="button" className="secondary-btn" onClick={handleSaveServerUrl}>
+                Save
+              </button>
+              <button type="button" className="secondary-btn" onClick={handleTestServer}>
+                Test /health
+              </button>
+              <button type="button" className="secondary-btn" onClick={handleResetServerUrl}>
+                Reset
+              </button>
+            </div>
+            {serverStatus && (
+              <p className="panel-caption" style={{ margin: '0.5rem 0 0', fontSize: '0.8rem' }}>
+                {serverStatus}
+              </p>
+            )}
+          </details>
+        </>
       )}
 
       {isLoading && <LoadingState />}

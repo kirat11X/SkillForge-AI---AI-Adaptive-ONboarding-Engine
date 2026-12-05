@@ -2,14 +2,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
-from main_extraction import parse_job_description
+MODULE_DIR = Path(__file__).resolve().parent
+if str(MODULE_DIR) not in sys.path:
+    sys.path.insert(0, str(MODULE_DIR))
 
+from main_extraction import parse_job_description  # noqa: E402
 
-DEFAULT_INPUT = Path("ArtPark_hacks/module_3_jd/Machine-Learning-Engineer.pdf")
-DEFAULT_TXT_OUT = Path(__file__).resolve().parent / "jd_resulting_text.txt"
-DEFAULT_JSON_OUT = Path(__file__).resolve().parent / "jd_parsed_output.json"
+DEFAULT_INPUT = Path(__file__).resolve().parents[3] / "System Software Engineer.pdf"
+DEFAULT_TXT_OUT = MODULE_DIR / "jd_resulting_text.txt"
+DEFAULT_JSON_OUT = MODULE_DIR / "jd_parsed_output.json"
 
 
 def main() -> None:
@@ -28,7 +32,7 @@ def main() -> None:
     txt_out.parent.mkdir(parents=True, exist_ok=True)
     json_out.parent.mkdir(parents=True, exist_ok=True)
 
-    txt_out.write_text(parsed.get("resulting_text", ""), encoding="utf-8")
+    txt_out.write_text(str(parsed.get("resulting_text", "")), encoding="utf-8")
     json_out.write_text(json.dumps(parsed, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print(f"JD resulting text written to: {txt_out}")

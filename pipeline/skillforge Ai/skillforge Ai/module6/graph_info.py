@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 
@@ -12,6 +13,16 @@ import networkx as nx
 MODULE6_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = MODULE6_DIR.parent
 REPO_ROOT = PROJECT_ROOT.parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from shared.resource_catalog import ResourceCatalog  # noqa: E402
+from shared.utils import (  # noqa: E402
+    as_float as _as_float,
+    clamp as _clamp,
+    dedupe_preserve_order as _dedupe,
+    load_json_dict as _load_json,
+)
 
 DEFAULT_GAP_JSON = REPO_ROOT / "output" / "module_4" / "gapengine_output.json"
 DEFAULT_PROFESSION_JSON = REPO_ROOT / "output" / "module_5" / "profession_mapping_output.json"
@@ -37,40 +48,8 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _load_json(path: Path) -> Dict[str, Any]:
-    if not path.exists():
-        raise FileNotFoundError(f"JSON file not found: {path}")
-
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError(f"Expected a top-level JSON object in {path}")
-    return data
-
-
 def _norm_skill(value: object) -> str:
-    return str(value or "").strip().lower()
-
-
-def _as_float(value: object, default: float = 0.0) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def _clamp(value: float, lower: float = 0.0, upper: float = 1.0) -> float:
-    return max(lower, min(upper, value))
-
-
-def _dedupe(values: Iterable[str]) -> List[str]:
-    seen: Set[str] = set()
-    ordered: List[str] = []
-    for value in values:
-        if value in seen:
-            continue
-        seen.add(value)
-        ordered.append(value)
-    return ordered
+    return ResourceCatalog.normalize_key(value)
 
 
 def _display_label(value: object) -> Optional[str]:
@@ -194,20 +173,15 @@ class GraphEngine:
             int(_as_float(self.mapping_policy.get("adaptive_deferred_target_limit", 5), default=5)),
             0,
         )
+        self.catalog = ResourceCatalog(
+            alias_map=self.alias_map,
+            resource_fallbacks=self.resource_fallbacks,
+            minimum_named_resources=self.minimum_named_resources,
+            maximum_named_resources=self.maximum_named_resources,
+        )
 
     def _canonical_skill(self, value: object) -> str:
-        current = _norm_skill(value)
-        if not current:
-            return ""
-
-        visited: Set[str] = set()
-        while current and current not in visited:
-            visited.add(current)
-            mapped = _norm_skill(self.alias_map.get(current))
-            if not mapped or mapped == current:
-                break
-            current = mapped
-        return current
+        return self.catalog.canonical_skill(value)
 
     def build_base_graph(self) -> None:
         skill_graph = self.data.get("skill_graph", {})
@@ -262,130 +236,31 @@ class GraphEngine:
             self.G.nodes[node]["resources"] = self._get_resources(node)
 
     def _resource_title(self, payload: object) -> str:
-        if isinstance(payload, dict):
-            return str(payload.get("title") or "").strip()
-        return ""
+        return self.catalog.resource_title(payload)
 
     def _merge_resources(self, *resource_groups: object) -> List[Dict[str, Any]]:
-        merged: List[Dict[str, Any]] = []
-        seen: Set[str] = set()
-        for group in resource_groups:
-            if not isinstance(group, list):
-                continue
-            for item in group:
-                if not isinstance(item, dict):
-                    continue
-                title = self._resource_title(item)
-                if not title:
-                    continue
-                key = _norm_skill(title)
-                if key in seen:
-                    continue
-                seen.add(key)
-                merged.append(item)
-        return merged
+        return self.catalog.merge_resources(*resource_groups, filter_placeholders=False)
 
     def _curate_resources(self, resources: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        if len(resources) <= self.maximum_named_resources:
-            return resources
-
-        level_order = ("beginner", "intermediate", "advanced")
-        selected: List[Dict[str, Any]] = []
-        selected_titles: Set[str] = set()
-
-        for level in level_order:
-            for item in resources:
-                title = self._resource_title(item)
-                if not title:
-                    continue
-                key = _norm_skill(title)
-                if key in selected_titles:
-                    continue
-                if _norm_skill(item.get("level")) != level:
-                    continue
-                selected.append(item)
-                selected_titles.add(key)
-                break
-            if len(selected) >= self.maximum_named_resources:
-                return selected[: self.maximum_named_resources]
-
-        for item in resources:
-            title = self._resource_title(item)
-            if not title:
-                continue
-            key = _norm_skill(title)
-            if key in selected_titles:
-                continue
-            selected.append(item)
-            selected_titles.add(key)
-            if len(selected) >= self.maximum_named_resources:
-                break
-
-        return selected[: self.maximum_named_resources]
+        return self.catalog.curate_resources(resources)
 
     def _fallback_bucket_for_skill(self, skill: str) -> str:
-        normalized = _norm_skill(skill)
-
-        bucket_rules = {
-            "cloud": {"aws", "azure", "gcp", "cloud", "terraform"},
-            "devops": {"docker", "kubernetes", "ci/cd", "devops", "airflow", "monitoring", "mlops"},
-            "data": {
-                "sql",
-                "excel",
-                "pandas",
-                "numpy",
-                "statistics",
-                "analytics",
-                "analysis",
-                "tableau",
-                "power bi",
-                "dashboard",
-                "reporting",
-            },
-            "backend": {"api", "backend", "django", "flask", "fastapi", "database"},
-            "frontend": {"html", "css", "javascript", "react", "frontend", "ui"},
-            "security": {"security", "owasp", "siem", "threat"},
-            "management": {"agile", "stakeholder", "communication", "documentation", "planning", "roadmap"},
-        }
-
-        for bucket, keywords in bucket_rules.items():
-            if any(keyword in normalized for keyword in keywords):
-                return bucket
-
-        return "technical"
+        return self.catalog.fallback_bucket_for_skill(skill)
 
     def _fallback_resources(self, skill: str) -> List[Dict[str, Any]]:
-        bucket = self._fallback_bucket_for_skill(skill)
-        resources = self.resource_fallbacks.get(bucket, [])
-        if not isinstance(resources, list) or not resources:
-            resources = self.resource_fallbacks.get("technical", [])
-        return resources if isinstance(resources, list) else []
+        return self.catalog.fallback_resources(skill)
 
     def _get_resources(self, skill: str) -> List[Dict[str, Any]]:
-        skill = self._canonical_skill(skill)
-        source_bundles = [
-            self.static_resources.get(skill),
-            self.resources.get(skill),
-        ]
-
-        selected: List[Dict[str, Any]] = []
-        for bundle in source_bundles:
-            curated = self._curate_resources(self._merge_resources(bundle))
-            if curated:
-                selected = curated
-                if len(selected) >= self.minimum_named_resources:
-                    return selected
-                break
-
-        for bundle in source_bundles:
-            curated = self._curate_resources(self._merge_resources(bundle))
-            if not curated:
-                continue
-            selected = self._curate_resources(self._merge_resources(selected, curated))
-            if len(selected) >= self.minimum_named_resources:
-                return selected
-
-        return self._curate_resources(self._merge_resources(selected, self._fallback_resources(skill)))
+        canonical = self._canonical_skill(skill)
+        result = self.catalog.select_for_skill(
+            canonical,
+            [
+                ("static", self.static_resources.get(canonical)),
+                ("dataset", self.resources.get(canonical)),
+            ],
+            filter_placeholders=False,
+        )
+        return result["resources"]
 
     def _skill_priority_penalty(self, skill: str, payload: Optional[Mapping[str, Any]] = None) -> float:
         payload = payload if isinstance(payload, Mapping) else {}

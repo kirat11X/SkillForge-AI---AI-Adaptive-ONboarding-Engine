@@ -5,7 +5,7 @@ The UI is a static React build deployed on **Vercel**. The backend (FastAPI + th
 ```
 browser ──► Vercel (static UI, VITE_API_URL baked in at build time)
    │
-   └──────► https://<service>-<hash>.a.run.app  (POST /analyze, POST /reoptimize, GET /health)
+   └──────► https://<service>-<hash>.a.run.app  (POST /analyze, POST /analyze-profile, POST /reoptimize, GET /health)
 ```
 
 Local development is unchanged: `python run_system.py` and `docker compose up --build` use the `/api` proxy (the UI only talks to a remote backend when `VITE_API_URL` is set).
@@ -126,10 +126,10 @@ The repository includes a root-level `vercel.json` that instructs Vercel to rout
 ### Running the Vercel Trial Demo
 
 1. Once the frontend is deployed on Vercel (`https://<your-project>.vercel.app`), users can immediately access the full interactive interface:
-   * Drag-and-drop resume uploading (PDF/DOCX)
-   * Custom or built-in Job Description targeting
-   * Skill gap comparison tables, radar charts, and interactive NetworkX topological graphs
-   * Dual-mode AI Career Advisor summary (Gemini or local heuristic synthesis)
+   * Drag-and-drop resume uploading (`.pdf`/`.docx`) and Quick Student Profile onboarding (`POST /analyze-profile`)
+   * Custom or built-in Job Description targeting and offline interactive Demo Mode
+   * Resume vs. JD gap comparison bar, expandable skill tables, role-fit cards, and `@xyflow/react` + `elkjs` interactive topological DAGs with live PCKP study-budget re-optimization
+   * Weekly study timeline, portfolio project recommendations, gap-targeted interview prep, and dual-mode AI Career Advisor summary (local heuristic synthesis by default, or optional Gemini)
 2. **Backend Connectivity for the Demo**:
    * Ensure `VITE_API_URL` matches your deployed backend URL.
    * If the backend container is cold-booting (e.g., initial Cloud Run spin-up or free Hugging Face Space waking from sleep), the upload card displays the active progress indicator until the pipeline finishes.
@@ -153,6 +153,6 @@ The repository includes a root-level `vercel.json` that instructs Vercel to rout
 
 ## 5. Runtime Performance
 
-- **In-process pipeline:** Modules 1–8 execute in-memory with a pre-baked `.npz` taxonomy store and singleton `all-MiniLM-L6-v2` (~1.4–1.7s per `/analyze` on CPU).
+- **In-process pipeline:** Modules 1–8 execute in memory via `SkillForgePipeline` with a pre-baked `.npz` 1,564-skill canonical taxonomy store and singleton `all-MiniLM-L6-v2` (~1.4–1.7s per `/analyze` on CPU).
 - **Live time-budget solver:** `POST /reoptimize` solves PCKP (`scipy.optimize.milp`) in-memory without re-running embeddings (< 50 ms typical).
 - **Sample resume:** Test locally with `pipeline/main_Resume-2.pdf`.

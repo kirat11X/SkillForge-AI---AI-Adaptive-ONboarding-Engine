@@ -287,3 +287,42 @@ def optimize_roadmap_pckp(
         "projected_coverage_gain": coverage_gain,
         "solver_ms": elapsed_ms,
     }
+
+
+class PCKPOptimizer:
+    """Object-oriented facade over the Precedence-Constrained Knapsack MILP solver."""
+
+    @staticmethod
+    def estimate_hours(item: Mapping[str, Any]) -> float:
+        """Estimate study hours for a single roadmap skill node."""
+        return estimate_skill_hours(item)
+
+    @staticmethod
+    def augment_edges(
+        items: Sequence[Mapping[str, Any]],
+        edges: Sequence[Mapping[str, Any]],
+        completed_set: Set[str],
+    ) -> List[Tuple[str, str]]:
+        """Augment prerequisite DAG edges with category foundation anchors."""
+        return augment_edges_with_category_fallbacks(items, edges, completed_set)
+
+    def optimize(
+        self,
+        items: Sequence[Mapping[str, Any]],
+        edges: Sequence[Mapping[str, Any]],
+        budget_hours: float,
+        excluded_skills: Optional[Iterable[str]] = None,
+        completed_skills: Optional[Iterable[str]] = None,
+        total_gap_value: Optional[float] = None,
+        gap_data: Optional[Mapping[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Solve exact precedence-constrained study-budget optimization."""
+        return optimize_roadmap_pckp(
+            items=items,
+            edges=edges,
+            budget_hours=budget_hours,
+            excluded_skills=excluded_skills,
+            completed_skills=completed_skills,
+            total_gap_value=total_gap_value,
+            gap_data=gap_data,
+        )

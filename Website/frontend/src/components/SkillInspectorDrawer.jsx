@@ -1,6 +1,4 @@
-function formatNum(value) {
-  return Number(value || 0).toFixed(2).replace(/\.00$/, '')
-}
+import { formatNumber as formatNum } from '../utils/formatting'
 
 export default function SkillInspectorDrawer({
   skillName,

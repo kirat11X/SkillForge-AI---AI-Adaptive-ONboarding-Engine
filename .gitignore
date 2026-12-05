@@ -12,6 +12,12 @@ Website/frontend/dist/
 .env.*
 !.env.example
 Website/backend/uploads/*
+pipeline/output/
+pipeline/lib/
+Website/lib/
+lib/
+release/
+Website/frontend/android/
 
 # Intermediate video build artifacts (keep demo/skillforgeAI.mp4 & .srt)
 demo/audio/

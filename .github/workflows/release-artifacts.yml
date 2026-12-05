@@ -1,0 +1,77 @@
+name: Build APK & Publish Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk-and-release:
+    name: Build Capacitor Android APK & Cross-Platform Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: Website/frontend/package-lock.json
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Capacitor Android APK
+        run: |
+          chmod +x scripts/build_capacitor_apk.sh
+          ./scripts/build_capacitor_apk.sh
+
+      - name: Package cross-platform launchers
+        run: |
+          mkdir -p release
+          cp scripts/build_capacitor_apk.sh release/
+          cp scripts/run_skillforge_linux.sh release/
+          cp scripts/run_skillforge_windows.ps1 release/
+          cp scripts/run_skillforge_windows.bat release/
+          cp scripts/android_termux_server.sh release/
+
+      - name: Determine release tag
+        id: rel
+        run: |
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ github.event.inputs.tag || 'v1.0.0' }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create GitHub Release with APK & Launchers
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          name: "SkillForge AI ${{ steps.rel.outputs.tag }}"
+          generate_release_notes: true
+          files: |
+            release/SkillForge-AI-UI-debug.apk
+            release/build_capacitor_apk.sh
+            release/run_skillforge_linux.sh
+            release/run_skillforge_windows.ps1
+            release/run_skillforge_windows.bat
+            release/android_termux_server.sh

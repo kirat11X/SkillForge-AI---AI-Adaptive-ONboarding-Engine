@@ -169,11 +169,14 @@ def add_bullets(
 
 
 def add_header(slide, eyebrow: str, title: str, subtitle: str = "") -> None:
+    logo_max_w = Inches(1.95)
+    logo_max_h = Inches(0.44)
+    text_w = CONTENT_W - logo_max_w - Inches(0.25)
     add_textbox(
         slide,
         MARGIN,
         Inches(0.38),
-        CONTENT_W,
+        text_w,
         Inches(0.24),
         text=eyebrow.upper(),
         font_size=10,
@@ -185,13 +188,24 @@ def add_header(slide, eyebrow: str, title: str, subtitle: str = "") -> None:
         slide,
         MARGIN,
         Inches(0.60),
-        CONTENT_W,
+        text_w,
         Inches(0.46),
         text=title,
         font_size=24,
         bold=True,
         color=C_INK,
     )
+    logo_path = ASSETS_DIR / "skillforge_logo_light.png"
+    if logo_path.exists():
+        add_picture_fit(
+            slide,
+            logo_path,
+            SLIDE_W - MARGIN - logo_max_w,
+            Inches(0.44),
+            logo_max_w,
+            logo_max_h,
+            frame=False,
+        )
     if subtitle:
         add_textbox(
             slide,

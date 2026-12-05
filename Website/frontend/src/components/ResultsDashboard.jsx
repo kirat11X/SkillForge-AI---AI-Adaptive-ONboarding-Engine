@@ -1,162 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
+import AICareerAdvisorCard from './AICareerAdvisorCard'
 import InterviewPrepPanel from './InterviewPrepPanel'
 import ProgressTrackerBar from './ProgressTrackerBar'
 import ProjectRecommendations from './ProjectRecommendations'
+import ReasoningTracePanel from './ReasoningTracePanel'
 import RoadmapDag from './RoadmapDag'
+import { CircularMatch, GapComparisonBar, RoleCard } from './RoleMatchSection'
 import SkillInspectorDrawer from './SkillInspectorDrawer'
-import { reoptimizeClientSide } from '../utils/clientReoptimizer'
+import SkillTable from './SkillTable'
 import WeeklyTimelineTable from './WeeklyTimelineTable'
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api'
-).replace(/\/$/, '')
-
-function loadSavedProgress(storageKey) {
-  try {
-    const raw = window.localStorage.getItem(storageKey)
-    if (!raw) return { completedSkills: [], completedProjectIds: [], checkedChecklistIds: [] }
-    const parsed = JSON.parse(raw)
-    return {
-      completedSkills: Array.isArray(parsed.completedSkills) ? parsed.completedSkills : [],
-      completedProjectIds: Array.isArray(parsed.completedProjectIds) ? parsed.completedProjectIds : [],
-      checkedChecklistIds: Array.isArray(parsed.checkedChecklistIds) ? parsed.checkedChecklistIds : [],
-    }
-  } catch {
-    return { completedSkills: [], completedProjectIds: [], checkedChecklistIds: [] }
-  }
-}
-
-function scoreToPercent(value) {
-  const numeric = Number(value || 0)
-  if (numeric <= 1) return Math.max(0, Math.min(100, Math.round(numeric * 100)))
-  return Math.max(0, Math.min(100, Math.round(numeric)))
-}
-
-function formatNumber(value) {
-  return Number(value || 0).toFixed(2).replace(/\.00$/, '')
-}
-
-function splitReason(reason) {
-  if (!reason) return []
-  return String(reason)
-    .split(';')
-    .map((item) => item.trim())
-    .filter(Boolean)
-}
-
-function GapComparisonBar({ summary }) {
-  if (!summary || !summary.totalSkillsCompared) return null
-
-  const segments = [
-    { key: 'matched', label: 'Matched', value: summary.matched, className: 'matched' },
-    { key: 'partialMatch', label: 'Partial match', value: summary.partialMatch, className: 'partial' },
-    { key: 'missing', label: 'Missing', value: summary.missing, className: 'missing' },
-  ].filter((item) => item.value > 0)
-
-  return (
-    <div className="panel comparison-panel">
-      <div className="panel-heading">
-        <div>
-          <span className="eyebrow">Module 4 comparison</span>
-          <h3>Resume vs JD Gap Status</h3>
-        </div>
-        <p className="panel-caption">
-          {summary.totalSkillsCompared} skills compared against the job description.
-        </p>
-      </div>
-      <div className="comparison-bar">
-        {segments.map((item) => (
-          <div
-            key={item.key}
-            className={`comparison-segment ${item.className}`}
-            style={{ width: `${(item.value / summary.totalSkillsCompared) * 100}%` }}
-            title={`${item.label}: ${item.value}`}
-          />
-        ))}
-      </div>
-      <div className="comparison-legend">
-        {segments.map((item) => (
-          <div className="comparison-stat" key={item.key}>
-            <span className={`legend-dot ${item.className}`} />
-            <strong>{item.value}</strong>
-            <span>{item.label}</span>
-          </div>
-        ))}
-        {!!summary.criticalGap && (
-          <div className="comparison-stat muted-stat">
-            <strong>{summary.criticalGap}</strong>
-            <span>Critical gap</span>
-          </div>
-        )}
-        {!!summary.moderateGap && (
-          <div className="comparison-stat muted-stat">
-            <strong>{summary.moderateGap}</strong>
-            <span>Moderate gap</span>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function SkillTable({ title, items, onSelectSkill }) {
-  const [expanded, setExpanded] = useState(false)
-  const visibleItems = expanded ? items : items.slice(0, 4)
-
-  return (
-    <div className="panel skill-table-panel">
-      <div className="skill-table-header">
-        <h3>{title}</h3>
-        {items.length > 0 && <span className="skill-table-hint">Click any row for details</span>}
-      </div>
-      <div className="skill-table">
-        {items.length === 0 && <span className="chip muted">No data</span>}
-        {visibleItems.map((item) => (
-          <div
-            className="skill-row clickable"
-            key={`${title}-${item.name}`}
-            onClick={() => onSelectSkill && onSelectSkill(item.name)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if ((e.key === 'Enter' || e.key === ' ') && onSelectSkill) {
-                e.preventDefault()
-                onSelectSkill(item.name)
-              }
-            }}
-          >
-            <div className="skill-main">
-              <strong>{item.name}</strong>
-              {'gapScore' in item ? (
-                <div className="skill-details">
-                  <span className="chip subtle">{item.level || item.status}</span>
-                  <span className="chip subtle">
-                    JD {formatNumber(item.jdScore)} / Resume {formatNumber(item.resumeScore)}
-                  </span>
-                </div>
-              ) : (
-                <div className="skill-details">
-                  <span className="chip subtle">{item.taxonomy}</span>
-                  <span className="chip subtle">Confidence {formatNumber(item.confidence)}</span>
-                </div>
-              )}
-            </div>
-            <span className="badge">{formatNumber(item.gapScore ?? item.score)}</span>
-          </div>
-        ))}
-      </div>
-      {items.length > 4 && (
-        <button
-          type="button"
-          className="secondary-btn skill-table-toggle"
-          onClick={() => setExpanded((prev) => !prev)}
-        >
-          {expanded ? 'Show less' : `Show all ${items.length} skills`}
-        </button>
-      )}
-    </div>
-  )
-}
+import { apiClient } from '../utils/apiClient'
+import { reoptimizeClientSide } from '../utils/clientReoptimizer'
+import { formatNumber, getAnalysisKey, splitReason } from '../utils/formatting'
 
 const STATUS_COLORS = {
   known: '#22c55e',
@@ -176,50 +31,19 @@ const STATUS_LABELS = {
   context: 'Context node',
 }
 
-function CircularMatch({ value, label, accent = 'var(--accent-2)' }) {
-  const percent = scoreToPercent(value)
-  const style = {
-    background: `conic-gradient(${accent} 0 ${percent}%, rgba(255,255,255,0.12) ${percent}% 100%)`,
+function loadSavedProgress(storageKey) {
+  try {
+    const raw = window.localStorage.getItem(storageKey)
+    if (!raw) return { completedSkills: [], completedProjectIds: [], checkedChecklistIds: [] }
+    const parsed = JSON.parse(raw)
+    return {
+      completedSkills: Array.isArray(parsed.completedSkills) ? parsed.completedSkills : [],
+      completedProjectIds: Array.isArray(parsed.completedProjectIds) ? parsed.completedProjectIds : [],
+      checkedChecklistIds: Array.isArray(parsed.checkedChecklistIds) ? parsed.checkedChecklistIds : [],
+    }
+  } catch {
+    return { completedSkills: [], completedProjectIds: [], checkedChecklistIds: [] }
   }
-
-  return (
-    <div className="match-ring-wrap">
-      <div className="match-ring" style={style}>
-        <div className="match-ring-inner">
-          <strong>{percent}%</strong>
-          <span>{label}</span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function RoleCard({ role, featured = false }) {
-  const reasonLines = splitReason(role.reason).slice(0, 3)
-  return (
-    <article className={`role-card ${featured ? 'featured' : ''}`}>
-      <div className="role-card-top">
-        <div>
-          <span className="eyebrow">{featured ? 'Best fit' : 'Role fit'}</span>
-          <h3>{role.role}</h3>
-        </div>
-        <CircularMatch value={role.score} label="match" accent={featured ? 'var(--accent-3)' : 'var(--accent-2)'} />
-      </div>
-      <div className="role-chip-row">
-        {(role.missingCoreSkills || []).slice(0, 3).map((skill) => (
-          <span key={`${role.role}-${skill}`} className="chip subtle">
-            Missing: {skill}
-          </span>
-        ))}
-      </div>
-      <ul className="reason-list">
-        {reasonLines.length === 0 && <li>Role fit derived from overlap and scoring signals.</li>}
-        {reasonLines.map((line) => (
-          <li key={`${role.role}-${line}`}>{line}</li>
-        ))}
-      </ul>
-    </article>
-  )
 }
 
 function GraphLegend() {
@@ -233,518 +57,6 @@ function GraphLegend() {
       ))}
       <div className="legend-item wide">
         <span>Click any node to inspect evidence, gap scores &amp; resources</span>
-      </div>
-    </div>
-  )
-}
-
-function RoadmapGraph({ graph }) {
-  const nodes = graph?.nodes || []
-  const edges = graph?.edges || []
-  if (!nodes.length) {
-    return <div className="chip muted">No graph data available.</div>
-  }
-
-  const centerX = 50
-  const centerY = 50
-  const radius = 34
-  const nodeMap = new Map(
-    nodes.map((node, index) => {
-      const angle = (2 * Math.PI * index) / Math.max(nodes.length, 1)
-      return [
-        node.id,
-        {
-          ...node,
-          x: centerX + radius * Math.cos(angle),
-          y: centerY + radius * Math.sin(angle),
-        },
-      ]
-    }),
-  )
-
-  return (
-    <div className="roadmap-graph-wrap">
-      <svg className="roadmap-graph" viewBox="0 0 100 100" role="img" aria-label={graph.title}>
-        {edges.map((edge, index) => {
-          const source = nodeMap.get(edge.source)
-          const target = nodeMap.get(edge.target)
-          if (!source || !target) return null
-          return (
-            <line
-              key={`edge-${index}`}
-              x1={source.x}
-              y1={source.y}
-              x2={target.x}
-              y2={target.y}
-              stroke="rgba(206, 210, 255, 0.42)"
-              strokeWidth="0.7"
-            />
-          )
-        })}
-        {Array.from(nodeMap.values()).map((node) => (
-          <g key={node.id}>
-            <circle
-              cx={node.x}
-              cy={node.y}
-              r={Math.max(2.5, Math.min(5.4, (node.size || 18) / 6))}
-              fill={STATUS_COLORS[node.status] || '#94a3b8'}
-              stroke="#0f1025"
-              strokeWidth="0.3"
-            />
-            <text x={node.x} y={node.y - 4.2} textAnchor="middle" className="graph-node-label">
-              {node.label}
-            </text>
-          </g>
-        ))}
-      </svg>
-      <div className="roadmap-meta-row">
-        <span className="chip">Nodes: {graph.meta?.node_count ?? nodes.length}</span>
-        <span className="chip">Edges: {graph.meta?.edge_count ?? edges.length}</span>
-      </div>
-      <GraphLegend />
-    </div>
-  )
-}
-
-function AICareerAdvisorCard({
-  advisorData,
-  verifiedPrerequisites,
-  inferPrerequisites = true,
-  onRecalculate,
-  isLoading = false,
-}) {
-  const prereqs = verifiedPrerequisites || advisorData?.verified_prerequisites || []
-  const [confirmedMap, setConfirmedMap] = useState({})
-  const [applyPrereqs, setApplyPrereqs] = useState(Boolean(inferPrerequisites))
-  const [showAllPrereqs, setShowAllPrereqs] = useState(false)
-  if (!advisorData || !advisorData.summary) return null
-  const { summary, source, model, provenance, modelUsed, aiGenerated, advisoryNotice } = advisorData
-
-  const getKey = (p) => String(p.raw_skill || p.skill || '').toLowerCase()
-  const isConfirmed = (p) => confirmedMap[getKey(p)] !== false
-  const confirmedCount = prereqs.filter((p) => isConfirmed(p)).length
-  const excludedList = prereqs.filter((p) => !isConfirmed(p)).map((p) => getKey(p))
-
-  return (
-    <div
-      className="panel advisor-panel"
-      style={{
-        border: '1px solid rgba(84, 215, 255, 0.35)',
-        background: 'linear-gradient(135deg, rgba(13, 19, 35, 0.95), rgba(20, 28, 55, 0.85))',
-      }}
-    >
-      <div
-        className="panel-heading"
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-          gap: '0.8rem',
-        }}
-      >
-        <div>
-          <span className="eyebrow" style={{ color: 'var(--accent-1)' }}>
-            Human Executive Brief
-          </span>
-          <h3 style={{ margin: '0.2rem 0' }}>AI Career Advisor Summary</h3>
-          <p className="panel-caption">Simplified diagnosis & actionable next steps</p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-          <span
-            className="chip"
-            style={{
-              background: aiGenerated || source === 'gemini' ? 'rgba(84, 215, 255, 0.15)' : 'rgba(110, 85, 255, 0.15)',
-              borderColor: aiGenerated || source === 'gemini' ? 'var(--accent-1)' : 'var(--accent-2)',
-              color: 'var(--text)',
-            }}
-          >
-            {provenance === 'gemini' || source === 'gemini' ? '✨ Powered by Gemini' : '⚡ Local Synthesis'}
-          </span>
-          <span className="chip subtle" style={{ fontSize: '0.78rem' }}>
-            {modelUsed || model}
-          </span>
-          {provenance && (
-            <span className="chip subtle" style={{ fontSize: '0.74rem' }}>
-              {provenance}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {advisoryNotice && (
-        <div className="provenance-banner">
-          {advisoryNotice}
-        </div>
-      )}
-
-      <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <div
-          style={{
-            padding: '1rem',
-            borderRadius: '16px',
-            background: 'rgba(255, 255, 255, 0.03)',
-            borderLeft: '3px solid var(--accent-1)',
-          }}
-        >
-          <strong style={{ display: 'block', marginBottom: '0.35rem', color: 'var(--accent-1)' }}>
-            The Verdict
-          </strong>
-          <p style={{ margin: 0, lineHeight: 1.6, color: 'var(--text)' }}>{summary.bottom_line}</p>
-        </div>
-
-        {!inferPrerequisites && onRecalculate && (
-          <div
-            style={{
-              padding: '0.75rem 1rem',
-              borderRadius: '14px',
-              background: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid var(--stroke)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '0.7rem',
-            }}
-          >
-            <span style={{ fontSize: '0.88rem', color: 'var(--muted)' }}>
-              Strict explicit-only mode: implied prerequisites are hidden and not credited.
-            </span>
-            <button
-              type="button"
-              className="secondary-btn"
-              disabled={isLoading}
-              onClick={() => onRecalculate({ inferPrerequisites: true, excludedPrerequisites: [] })}
-            >
-              {isLoading ? 'Recalculating...' : 'Show & Apply Implied Prerequisites'}
-            </button>
-          </div>
-        )}
-
-        {inferPrerequisites && summary.prerequisites_acknowledged && (
-          <div
-            style={{
-              padding: '0.9rem 1rem',
-              borderRadius: '14px',
-              background: 'rgba(34, 197, 94, 0.08)',
-              border: '1px solid rgba(34, 197, 94, 0.25)',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '0.5rem',
-                marginBottom: '0.4rem',
-              }}
-            >
-              <span style={{ color: 'var(--success)', fontWeight: 700 }}>
-                ✓ Verified Prerequisites Satisfied
-              </span>
-              {onRecalculate && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', color: 'var(--muted)', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={applyPrereqs}
-                      onChange={(e) => setApplyPrereqs(e.target.checked)}
-                    />
-                    <span>Show/Apply implied prerequisites</span>
-                  </label>
-                  <button
-                    type="button"
-                    className="secondary-btn"
-                    style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
-                    disabled={isLoading}
-                    onClick={() =>
-                      onRecalculate({
-                        inferPrerequisites: applyPrereqs,
-                        excludedPrerequisites: applyPrereqs ? excludedList : [],
-                      })
-                    }
-                  >
-                    {isLoading ? 'Recalculating...' : 'Recalculate'}
-                  </button>
-                </div>
-              )}
-            </div>
-            <p style={{ margin: '0 0 0.5rem', fontSize: '0.92rem', color: 'var(--muted)', lineHeight: 1.5 }}>
-              {summary.prerequisites_acknowledged}
-            </p>
-            {prereqs.length > 0 && (
-              <div style={{ marginTop: '0.5rem' }}>
-                <div style={{ fontSize: '0.78rem', color: 'var(--muted)', marginBottom: '0.35rem' }}>
-                  Confirmed {confirmedCount}/{prereqs.length} implied prerequisites
-                  {prereqs.length > 10 && !showAllPrereqs ? ` — showing 10 of ${prereqs.length}` : ''}
-                  {' '}(uncheck any to review, then click Recalculate):
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                  {(showAllPrereqs ? prereqs : prereqs.slice(0, 10)).map((p) => {
-                    const checked = isConfirmed(p)
-                    const key = getKey(p)
-                    return (
-                      <label
-                        key={p.skill}
-                        className="chip"
-                        style={{
-                          fontSize: '0.75rem',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.3rem',
-                          background: checked ? 'rgba(34, 197, 94, 0.14)' : 'rgba(255, 255, 255, 0.05)',
-                          borderColor: checked ? 'rgba(34, 197, 94, 0.35)' : 'var(--stroke)',
-                          opacity: checked ? 1 : 0.72,
-                        }}
-                        title={p.reason}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            setConfirmedMap((prev) => ({
-                              ...prev,
-                              [key]: !checked,
-                            }))
-                          }
-                        />
-                        <span>{p.skill} (via {p.implied_by})</span>
-                      </label>
-                    )
-                  })}
-                </div>
-                {prereqs.length > 10 && (
-                  <button
-                    type="button"
-                    className="secondary-btn"
-                    style={{ marginTop: '0.55rem', padding: '0.32rem 0.7rem', fontSize: '0.78rem' }}
-                    onClick={() => setShowAllPrereqs((prev) => !prev)}
-                  >
-                    {showAllPrereqs ? 'Show fewer' : `Show all ${prereqs.length} prerequisites`}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {summary.immediate_focus && summary.immediate_focus.length > 0 && (
-          <div>
-            <strong
-              style={{
-                display: 'block',
-                marginBottom: '0.5rem',
-                color: 'var(--accent-3)',
-                fontSize: '0.95rem',
-              }}
-            >
-              Immediate Priority Focus (Next 2-4 Weeks)
-            </strong>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                gap: '0.7rem',
-              }}
-            >
-              {summary.immediate_focus.map((item, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    padding: '0.75rem 0.9rem',
-                    borderRadius: '12px',
-                    background: 'rgba(255, 255, 255, 0.02)',
-                    border: '1px solid var(--stroke)',
-                    display: 'flex',
-                    gap: '0.6rem',
-                    alignItems: 'flex-start',
-                  }}
-                >
-                  <span
-                    style={{
-                      background: 'var(--accent-2)',
-                      color: '#fff',
-                      borderRadius: '50%',
-                      width: '20px',
-                      height: '20px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '0.75rem',
-                      flexShrink: 0,
-                      marginTop: '2px',
-                    }}
-                  >
-                    {idx + 1}
-                  </span>
-                  <span style={{ fontSize: '0.9rem', lineHeight: 1.4 }}>{item}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {summary.interview_tip && (
-          <div
-            style={{
-              padding: '0.85rem 1rem',
-              borderRadius: '14px',
-              background: 'rgba(250, 204, 21, 0.06)',
-              border: '1px solid rgba(250, 204, 21, 0.2)',
-            }}
-          >
-            <strong
-              style={{
-                display: 'block',
-                color: 'var(--gold)',
-                marginBottom: '0.25rem',
-                fontSize: '0.88rem',
-              }}
-            >
-              💡 Tactical Interview Strategy
-            </strong>
-            <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text)', lineHeight: 1.5 }}>
-              {summary.interview_tip}
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function ReasoningTracePanel({ reasoningTrace }) {
-  if (!reasoningTrace) return null
-  const jdQual = reasoningTrace.jdQualification || {}
-  const perspective = reasoningTrace.decisionPerspective || {}
-  const roadmapReasoning = reasoningTrace.roadmapReasoning || []
-  const contrastReasoning = reasoningTrace.contrastReasoning || []
-
-  const hasContent =
-    jdQual.verdictLabel ||
-    jdQual.summary ||
-    perspective.roadmapPolicy ||
-    roadmapReasoning.length > 0 ||
-    contrastReasoning.length > 0
-
-  if (!hasContent) return null
-
-  const coveragePercent =
-    typeof jdQual.coverageRatio === 'number'
-      ? `${(jdQual.coverageRatio * 100).toFixed(1)}%`
-      : null
-
-  return (
-    <div className="panel">
-      <div className="panel-heading">
-        <div>
-          <span className="eyebrow">Module 8 explainability</span>
-          <h3>Explainability &amp; Reasoning Trace</h3>
-        </div>
-        {reasoningTrace.summaryLine && (
-          <p className="panel-caption">{reasoningTrace.summaryLine}</p>
-        )}
-      </div>
-
-      <div style={{ display: 'grid', gap: '1rem', marginTop: '0.75rem' }}>
-        {(jdQual.verdictLabel || jdQual.summary || coveragePercent) && (
-          <div
-            style={{
-              padding: '0.9rem 1rem',
-              borderRadius: '14px',
-              background: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid var(--stroke)',
-            }}
-          >
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', marginBottom: '0.4rem' }}>
-              <strong>JD Qualification</strong>
-              {jdQual.verdictLabel && <span className="chip">{jdQual.verdictLabel}</span>}
-              {coveragePercent && <span className="chip subtle">Coverage: {coveragePercent}</span>}
-            </div>
-            {jdQual.summary && (
-              <p style={{ margin: '0 0 0.4rem', fontSize: '0.92rem' }}>{jdQual.summary}</p>
-            )}
-            {Array.isArray(jdQual.reasoningTrace) && jdQual.reasoningTrace.length > 0 && (
-              <ul className="reason-list compact">
-                {jdQual.reasoningTrace.map((line, idx) => (
-                  <li key={`jd-qual-${idx}`}>{line}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-
-        {(perspective.roadmapPolicy || perspective.selectionReason || perspective.bestFitRole) && (
-          <div
-            style={{
-              padding: '0.9rem 1rem',
-              borderRadius: '14px',
-              background: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid var(--stroke)',
-            }}
-          >
-            <strong style={{ display: 'block', marginBottom: '0.35rem' }}>Decision Perspective</strong>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.4rem' }}>
-              {perspective.bestFitRole && (
-                <span className="chip subtle">Best-fit role: {perspective.bestFitRole}</span>
-              )}
-              {perspective.targetJdRole && perspective.targetJdRole !== 'Unknown' && (
-                <span className="chip subtle">Target JD: {perspective.targetJdRole}</span>
-              )}
-            </div>
-            {perspective.roadmapPolicy && (
-              <p style={{ margin: '0 0 0.25rem', fontSize: '0.9rem' }}>{perspective.roadmapPolicy}</p>
-            )}
-            {perspective.selectionReason && (
-              <p className="panel-caption" style={{ margin: 0 }}>{perspective.selectionReason}</p>
-            )}
-          </div>
-        )}
-
-        {roadmapReasoning.length > 0 && (
-          <div>
-            <strong style={{ display: 'block', marginBottom: '0.45rem' }}>Roadmap Reasoning</strong>
-            <div className="roadmap-list">
-              {roadmapReasoning.map((entry, idx) => (
-                <article className="roadmap-item" key={`rm-reason-${entry.skill || idx}`}>
-                  <div className="roadmap-item-top">
-                    <strong>{entry.heading || entry.skill}</strong>
-                    {entry.phase && <span className="chip subtle phase-pill">{entry.phase}</span>}
-                  </div>
-                  <ul className="reason-list compact">
-                    {(entry.reasoningTrace || []).map((line, lineIdx) => (
-                      <li key={`rm-${idx}-${lineIdx}`}>{line}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {contrastReasoning.length > 0 && (
-          <div>
-            <strong style={{ display: 'block', marginBottom: '0.45rem' }}>
-              Deferred / Contrast Reasoning
-            </strong>
-            <div className="roadmap-list">
-              {contrastReasoning.map((entry, idx) => (
-                <article className="roadmap-item" key={`contrast-${entry.skill || idx}`}>
-                  <div className="roadmap-item-top">
-                    <strong>{entry.heading || entry.skill}</strong>
-                  </div>
-                  <ul className="reason-list compact">
-                    {(entry.reasoningTrace || []).map((line, lineIdx) => (
-                      <li key={`contrast-${idx}-${lineIdx}`}>{line}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   )
@@ -766,12 +78,7 @@ function ResultsDashboard({
   const hasGapSkills = (skills?.hard?.length || 0) > 0 || (skills?.soft?.length || 0) > 0
   const hasCriticalGaps = (insights?.criticalGaps?.length || 0) > 0
 
-  const idPart =
-    analysisKey ||
-    data?.analysisId ||
-    data?.id ||
-    [data?.fileName || 'profile', overview?.bestFitRole || 'role', overview?.targetRole || 'none']
-      .join('::')
+  const idPart = analysisKey || getAnalysisKey(data)
   const storageKey = `skillforge_progress_${idPart}`
 
   const professionTracks = useMemo(() => (insights?.professionRoadmaps || []).slice(0, 3), [insights])
@@ -866,13 +173,8 @@ function ResultsDashboard({
     }
     const controller = new AbortController()
     const timer = setTimeout(() => {
-      fetch(`${API_BASE_URL}/reoptimize`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify(payload),
-      })
-        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      apiClient
+        .reoptimizeRoadmap(payload, { signal: controller.signal })
         .then((json) => {
           setReoptimized(json)
           setReoptError('')
@@ -1184,74 +486,75 @@ function ResultsDashboard({
                   )}
                   <span className="chip subtle phase-pill">Priority {formatNumber(item.priority)}</span>
                 </div>
-              <ul className="reason-list compact">
-                {splitReason(item.reason).map((line) => (
-                  <li key={`${item.skill}-${line}`}>{line}</li>
-                ))}
-              </ul>
-              {!!(item.resourceDetails?.length || item.resources?.length) && (
-                <div className="resource-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '0.45rem' }}>
-                  {(item.resourceDetails?.length
-                    ? item.resourceDetails
-                    : item.resources.map((title) => ({ title }))
-                  )
-                    .slice(0, 3)
-                    .map((res, rIdx) => {
-                      const safeUrl = typeof res.url === 'string' && /^https?:\/\//i.test(res.url.trim()) ? res.url.trim() : ''
-                      const content = (
-                        <div
-                          style={{
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: '0.4rem',
-                            padding: '0.45rem 0.7rem',
-                            borderRadius: '10px',
-                            background: 'rgba(110, 85, 255, 0.12)',
-                            border: '1px solid rgba(110, 85, 255, 0.25)',
-                            color: 'var(--text)',
-                            fontSize: '0.82rem',
-                          }}
-                        >
-                          <span style={{ fontWeight: 600 }}>
-                            {res.title}
-                            {safeUrl ? ' ↗' : ''}
-                          </span>
-                          <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '0.3rem' }}>
-                            {res.platform && <span className="chip subtle">{res.platform}</span>}
-                            {res.duration && <span className="chip subtle">{res.duration}</span>}
-                            {res.level && <span className="chip subtle">{res.level}</span>}
-                            {typeof res.free === 'boolean' && (
-                              <span
-                                className="chip subtle"
-                                style={{
-                                  color: res.free ? 'var(--success)' : 'var(--gold)',
-                                }}
-                              >
-                                {res.free ? 'Free' : 'Paid'}
-                              </span>
-                            )}
-                          </span>
-                        </div>
-                      )
-                      return safeUrl ? (
-                        <a
-                          key={`${item.skill}-${res.title}-${rIdx}`}
-                          href={safeUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ textDecoration: 'none' }}
-                        >
-                          {content}
-                        </a>
-                      ) : (
-                        <div key={`${item.skill}-${res.title}-${rIdx}`}>{content}</div>
-                      )
-                    })}
-                </div>
-              )}
-            </article>
+                <ul className="reason-list compact">
+                  {splitReason(item.reason).map((line) => (
+                    <li key={`${item.skill}-${line}`}>{line}</li>
+                  ))}
+                </ul>
+                {!!(item.resourceDetails?.length || item.resources?.length) && (
+                  <div className="resource-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '0.45rem' }}>
+                    {(item.resourceDetails?.length
+                      ? item.resourceDetails
+                      : item.resources.map((title) => ({ title }))
+                    )
+                      .slice(0, 3)
+                      .map((res, rIdx) => {
+                        const safeUrl =
+                          typeof res.url === 'string' && /^https?:\/\//i.test(res.url.trim()) ? res.url.trim() : ''
+                        const content = (
+                          <div
+                            style={{
+                              display: 'flex',
+                              flexWrap: 'wrap',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '0.4rem',
+                              padding: '0.45rem 0.7rem',
+                              borderRadius: '10px',
+                              background: 'rgba(110, 85, 255, 0.12)',
+                              border: '1px solid rgba(110, 85, 255, 0.25)',
+                              color: 'var(--text)',
+                              fontSize: '0.82rem',
+                            }}
+                          >
+                            <span style={{ fontWeight: 600 }}>
+                              {res.title}
+                              {safeUrl ? ' ↗' : ''}
+                            </span>
+                            <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '0.3rem' }}>
+                              {res.platform && <span className="chip subtle">{res.platform}</span>}
+                              {res.duration && <span className="chip subtle">{res.duration}</span>}
+                              {res.level && <span className="chip subtle">{res.level}</span>}
+                              {typeof res.free === 'boolean' && (
+                                <span
+                                  className="chip subtle"
+                                  style={{
+                                    color: res.free ? 'var(--success)' : 'var(--gold)',
+                                  }}
+                                >
+                                  {res.free ? 'Free' : 'Paid'}
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        )
+                        return safeUrl ? (
+                          <a
+                            key={`${item.skill}-${res.title}-${rIdx}`}
+                            href={safeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ textDecoration: 'none' }}
+                          >
+                            {content}
+                          </a>
+                        ) : (
+                          <div key={`${item.skill}-${res.title}-${rIdx}`}>{content}</div>
+                        )
+                      })}
+                  </div>
+                )}
+              </article>
             )
           })}
         </div>

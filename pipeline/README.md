@@ -1,457 +1,132 @@
-# SkillForge-AI---AI-Adaptive-On-Boarding-Engine
-SkillForge AI is an explainable onboarding engine that converts resumes and job descriptions into personalized, role-specific learning paths. Using hybrid skill extraction, gap analysis, and dependency-aware graphs, it delivers adaptive roadmaps with full transparency and structured outputs.
+# SkillForge AI — Core 8-Module Intelligence Pipeline
 
-> From resume parsing to career pathway generation — fully explainable, modular, and adaptive.
-## Problem
-Traditional onboarding is static: the same learning track is assigned to everyone, which wastes time for strong candidates and overwhelms beginners.
+SkillForge AI is an explainable onboarding and skill-gap engine that converts resumes, job descriptions, and student profiles into dependency-aware learning paths with deterministic JSON contracts and traceable reasoning.
 
-The system implements a multi-stage, capability-aware intelligence pipeline:
+> From document parsing to graph-scheduled roadmaps, curated resources, and exact budget optimization — modular, OOD-structured, and CPU-friendly.
 
-```mermaid
-flowchart TD
-	A([Resume]) --> B[Skill Extraction]
-	B --> C[Strength Scoring]
-	JD([Job Description]) --> D[Requirement Extraction]
-	D --> E[Requirement Weighting]
+---
 
-    %% Core Processing
-    C --> F[Aligned Profiles List Generator]
-    C --> G{Gap Analysis}
-    E --> G
+## Architecture Overview
 
-    %% Output Stages
-    G --> H[Upskilling Roadmap]
-    H --> I[Reasoning & Logic Layer]
-    I --> J([Output Display])
-```
-## Why This Matters
+All 8 modules run cleanly in memory through [`SkillForgePipeline`](skillforge%20Ai/skillforge%20Ai/inprocess_pipeline.py) (`inprocess_pipeline.py`) or via the CLI wrapper [`run_pipeline.py`](run_pipeline.py), built over shared OOD infrastructure in [`shared/`](skillforge%20Ai/skillforge%20Ai/shared/).
 
-- Eliminates redundant training for experienced hires
-- Prevents skill gaps for beginners through structured progression
-- Enables explainable decision-making in AI-driven onboarding
-- Bridges the gap between hiring signals and real competency development
-
-## Core Capabilities Implemented
-
-1. Resume parse extraction (robust PDF parsing + sectioning)
-2. Resume skill extraction via keyword + semantic layers
-3. JD parse extraction
-4. JD skill extraction and requirement weighting (keyword + semantic)
-5. Gap extraction between candidate and role requirements
-6. Profession mapping based on skillset extracted from resume
-7. Roadmap generation via dependency-aware inference over skill mastery graphs and current capability state
-8. Curated and attached relevant learning resources for each identified skill gap
-
-`Each stage produces deterministic, structured JSON outputs enabling traceability and explainable decision-making.`
-
-## Key Innovation
-
-Unlike traditional resume parsers, this system:
-- Understands skill relationships via dependency graphs
-- Adapts learning paths dynamically based on current capability
-- Provides full explainability for every recommendation
-- Separates skill understanding (profession mapping) from gap evaluation to ensure context-aware recommendations
-
-## End-to-End Pipeline
-```text
-Resume PDF + JD PDF
-	-> Module 1: Resume Parse Extraction
-	-> Module 2: Resume Keyword + Semantic Skill Engine
-	-> Module 3: JD Parse + JD Keyword/Semantic + Requirement Scoring
-	-> Module 4: Gap Extraction (Resume vs JD)
-	-> Module 5: Profession Mapping Engine (O*NET Alignment)
-	-> Module 6: Adaptive Path Engine (NetworkX Dependency Graph)
-	-> Module 7: Learning Resource Layer (Curated Roadmap)
-	-> Module 8: Final Learning Roadmap (Provide explanable results in text format)
-	-> JSON outputs for explainable decisioning and UI
-	-> Output on User Terminal
-```
-## Architecture
 ```mermaid
 flowchart LR
-    %% Inputs
-    A[Resume PDF] --> B[Module 1 Resume Parser]
-    J[Job Description PDF/Text] --> K[Module 3 JD Parser]
+    A[Resume PDF/DOCX] --> B[Module 1: ResumeParser]
+    J[Job Description PDF/DOCX/Text] --> K[Module 3: JobDescriptionParser]
 
-    %% Resume Branch
-    B --> C[Module 2A Resume Keyword Extractor]
-    B --> D[Module 2B Resume Semantic Extractor]
-    C --> E[Module 2 Resume Combine + Strength Score]
+    B --> C[Module 2A: LayerAExtractor]
+    B --> D[Module 2B: SemanticPipeline]
+    C --> E[Module 2C: SkillScoreCombiner]
     D --> E
 
-    %% JD Branch
-    K --> L[Module 3 Keyword Extractor]
-    K --> M[Module 3 Semantic Extractor]
-    L --> N[Module 3 JD Combine + Requirement Weight]
-    M --> N
+    K --> L[Module 3: JDRequirementScorer]
 
-    %% Core Processing & Mapping
-    E --> O[Module 4 Gap Engine]
-    N --> O
-    E --> P[Module 5 Profession Mapping Engine]
+    E --> P[Module 5: ProfessionMapper]
+    E --> O[Module 4: GapAnalyzer]
+    L --> O
 
-    %% Learning Path & Resources
-    O --> Q[Module 6 Adaptive Path Engine]
+    O --> Q[Module 6: GraphEngine + PCKPOptimizer]
     P --> Q
-    Q --> R[Module 7 Learning Resource Layer]
-    R --> S([Module 8 Final Learning Roadmap])
+    Q --> R[Module 7: LearningResourceLayer + ProjectRecommender]
+    R --> S([Module 8: ReasoningEngine])
 ```
 
-## Module Breakdown (Detailed)
+### Shared OOD Layer (`skillforge Ai/skillforge Ai/shared/`)
 
-### Module 1: Document Intake + Parse Extraction
-Path: `module_1_Parse_extractor/main_extraction.py`
+- `taxonomy.py` (`SkillTaxonomy`): Single source of truth for the canonical 1,564-skill inventory (1,575 taxonomy entries in `skill_taxonomy_500plus(1).json`), alias normalization, and precedence-configurable term lookup (`build_term_index`).
+- `doc_parser.py` (`SectionedDocumentParser`): Base PDF/DOCX extractor (`pypdf` + `pdfplumber` + `python-docx` with `iter_inner_content()`, DrawingML textbox parsing, ZIP-bomb/Zip-Slip guards, hyperlinks, and tables).
+- `embedding_utils.py`, `similarity.py`, `semantic_matcher.py`: Singleton `SentenceTransformer("all-MiniLM-L6-v2")` loader, vectorized NumPy cosine similarity, and `.npz`-cached taxonomy embedding store (`SkillStore`).
+- `fusion.py` (`SkillSignalFusion`) & `semantic_pipeline.py` (`SemanticPipeline`): Unified keyword + semantic signal fusion reused by both Resume (`Module 2`) and JD (`Module 3`) pipelines.
+- `prerequisites.py`: Implied prerequisite inference (`infer_implied_prerequisites`) over the domain skill DAG.
+- `resource_catalog.py` (`ResourceCatalog`): Shared alias resolution, synthetic placeholder filtering, fallback buckets, and multi-source resource curation used by Modules 6 and 7.
+- `utils.py`: Shared numeric helpers, phrase regex compiler, and CGPA extraction (`extract_cgpa`).
 
-Input:
-- Resume PDF
+---
 
-Core approach:
-- Uses `pypdf` + `pdfplumber` + `python-docx`
-- Heading-aware section splitting (`skills`, `projects`, `experience`, `education`, etc.)
-- Hyperlink extraction and table extraction
+## Module Breakdown
 
-Output JSON shape (conceptual):
+### Module 1: Resume Parse Extraction (`module_1_Parse_extractor/main_extraction.py`)
+- Class: `ResumeParser(SectionedDocumentParser)` (plus `parse_resume`, `split_sections`).
+- Extracts normalized raw text, sectioned lists (`skills`, `projects`, `experience`, `education`, `achievements`, `leadership_roles`), hyperlinks, and tables from PDF/DOCX inputs.
+
+### Module 2: Resume Skill Extraction & Strength Scoring
+- **2A Keyword (`module2/module2_Keyword/lay1.py` — `LayerAExtractor`):** Fast token n-gram matcher over `SkillTaxonomy` with section/table context tracking and evidence snippet extraction.
+- **2B Semantic (`shared/semantic_pipeline.py` — `SemanticPipeline` + shims in `module2/module2_semantic/`):** Sentence/phrase embeddings matched against the `.npz` skill store, fused with keyword signals via `SkillSignalFusion`.
+- **2C Fusion & Experience Strength (`module2/combine.py` — `SkillScoreCombiner`):** Merges keyword + semantic evidence (`0.6 * kw + 0.4 * sem`), infers candidate seniority via calendar-union FTE experience estimation and CGPA scaling, and computes bounded `[0, 10]` strength scores (`resulting_score`).
+
+### Module 3: JD Parsing & Requirement Scoring (`module_3_jd/`)
+- **Parser (`module_3_jd/main_extraction.py` — `JobDescriptionParser`, wrapper `run_jd_parser.py`):** Extracts JD sections (`required_skills`, `preferred_skills`, `responsibilities`, `qualifications`, `experience`, `education`, etc.) and builds `resulting_text`.
+- **Scorer (`module_3_jd/jd_req/run_jd_scoring_pipeline.py` — `JDRequirementScorer`):** Reuses canonical `LayerAExtractor` (`override_aliases=True, include_patterns=False`) and `SemanticPipeline` (no duplicate `module2_*` copies), weighting priority phrases (`mandatory`, `must have`, `required`, `preferred`, `good to have`) and boilerplate-filtered experience years.
+
+### Module 4: Gap Extraction Engine (`module4/gapengine.py`)
+- Class: `GapAnalyzer` (`build_gap_json`).
+- Applies candidate-vs-JD level normalization, OR-clause satisfaction (`"Python, Bash, or Go"`), false-positive filtering, and emits **non-negative** deficit magnitudes:
+
 ```json
 {
-	"raw_text": "...",
-	"sections": {
-		"skills": ["..."],
-		"projects": ["..."],
-		"experience": ["..."],
-		"education": ["..."]
-	},
-	"hyperlinks": ["https://..."],
-	"tables": []
+  "kubernetes": {
+    "resume_score": 1.6,
+    "jd_score": 4.23,
+    "direct_gap_score": 2.63,
+    "adjusted_gap_score": 2.63,
+    "gap_score": 2.63,
+    "surplus_score": 0.0,
+    "status": "partial_match",
+    "level": "Slight Gap",
+    "action": "low priority",
+    "category": "hard_skill"
+  }
 }
 ```
 
-Pipeline output location:
-- `output/resume/module_1/<resume_name>.txt`
+### Module 5: Profession Mapping Engine (`module5/profession_mapper.py`)
+- Class: `ProfessionMapper` (`build_profession_mapping`) against `profession_mapping_engine_dataset_v7.json` (57 roles).
+- Evaluates weighted cosine similarity with role priors, level bias, generic-skill caps/penalties, and core-skill overlap bonuses to rank top matching professions.
 
-### Module 2: Resume Skill Engine (Keyword + Semantic)
+### Module 6: Adaptive Path Engine & PCKP Solver (`module6/`)
+- **DAG Roadmap Builder (`module6/graph_info.py` — `GraphEngine`):** Builds separate Target JD (`jd_requirement_roadmap`) and Profession (`profession_roadmaps`) topological DAGs, propagating gap pressure across prerequisite dependencies (`Priority = Gap × Importance × DependencyWeight / (Difficulty + 0.1)`).
+- **Exact Budget Optimizer (`module6/pckp_optimizer.py` — `PCKPOptimizer`):** HiGHS MILP (`scipy.optimize.milp`) solver selecting maximum-value prerequisite-closed subgraphs within user hour budgets.
+- **Interactive HTML Export (`module6/graph_browser.py`):** Optional PyVis HTML visualization writer used during CLI runs.
 
-#### Module 2A: Keyword Extraction
-Path: `module2/module2_Keyword/lay1.py`
+### Module 7: Learning Resources & Portfolio Projects (`module7/`)
+- **Resource Attacher (`module7/resource_layer.py` — `LearningResourceLayer`):** Composes `ResourceCatalog` to attach 2–3 curated, placeholder-filtered resources across 1,717 skill bundles (3,531 entries in `resources.json` + dataset fallbacks).
+- **Portfolio Recommender (`module7/project_recommender.py` — `ProjectRecommender`):** Matches up to 4 hands-on portfolio projects from `projects.json` (36 projects) tailored to gap skills, known skills, target role, and level.
 
-Core approach:
-- Taxonomy-driven exact/alias skill matching
-- Section-aware context tracking
-- Mention counting and confidence score
+### Module 8: Reasoning & Explainability Engine (`module8/reasoning_engine.py`)
+- Class: `ReasoningEngine`.
+- Synthesizes `jd_qualification_assessment` (`matched`, `qualified`, `borderline`, `not_qualified` + `coverage_ratio`), `decision_perspective`, `roadmap_reasoning`, `profession_reasoning`, `gap_reasoning`, `contrast_reasoning`, and `report_text`.
 
-Output file:
-- `output/resume/module_2/A/layer_a_keywords.json`
+---
 
-Output JSON shape (conceptual):
-```json
-{
-	"python": {
-		"confidence": 1.0,
-		"source": ["keyword"],
-		"mentions": 3,
-		"contexts": ["skills", "project"],
-		"category": "hard_skill",
-		"taxonomy_category": "Programming",
-		"sub_category": "Language"
-	},
-	"__meta__": {
-		"skills_count": 120
-	}
-}
-```
+## Running the Pipeline CLI
 
-#### Module 2B: Semantic Extraction
-Path: `module2/module2_semantic/generate_resume_skill_json.py`
-
-Core approach:
-- Embeddings with `SentenceTransformer(all-MiniLM-L6-v2)`
-- Detects semantic equivalence where exact keywords are missing
-- Fuses keyword evidence + semantic signals
-
-Output file:
-- `output/resume/module_2/B/layer_a_semantic_resume.json`
-
-Why this matters:
-- Example: "built image recognition pipeline" can map toward "computer vision" even if exact phrase is absent.
-
-#### Module 2C : Fusion & Experience Strength Engine
-Path: `module2/combine.py`
-
-Formula implemented:
-- `SkillScore = SectionWeight + FrequencyWeight + ContextWeight (+ EducationScore)`
-- Confidence fusion: `0.6 * keyword_confidence + 0.4 * semantic_confidence`
-
-Output file:
-- `output/resume/module_2/Module_2_combined.json`
-
-Output JSON includes:
-- `resulting_score` (0-10)
-- `strength_breakdown`
-- confidence + source trace
-
-### Module 3: JD Requirement Intelligence
-
-#### JD Parse Extraction
-Paths:
-- `module_3_jd/main_extraction.py`
-- `module_3_jd/run_jd_parser.py`
-
-Extracts structured JD sections such as:
-- `required_skills`, `preferred_skills`, `qualifications`, `experience`, `education`, etc.
-
-Outputs:
-- `output/jd/module_3/jd_resulting_text.txt`
-- `output/jd/module_3/jd_parsed_output.json`
-
-#### JD Keyword + Semantic + Weighted Scoring
-Path: `module_3_jd/jd_req/run_jd_scoring_pipeline.py`
-
-Core approach:
-- Runs keyword layer + semantic layer on JD text
-- Detects priority language like: `mandatory`, `must have`, `required`, `preferred`, `good to have`
-- Produces requirement weights with phrase and context signals
-
-Outputs:
-- `output/jd/module_3/module2_Keyword/layer_a_keywords.json`
-- `output/jd/module_3/module2_semantic/layer_a_semantic_resume.json`
-- `output/jd/module_3/COMBINED/layer_a_combined_scored.json`
-
-### Module 4: Gap Extraction Engine
-Path: `module4/gapengine.py`
-
-Inputs:
-- Resume combined skill JSON
-- JD combined weighted JSON
-
-Core logic:
-- Compares normalized resume score vs JD score per skill
-- We incorporate candidate seniority and JD expectations using dynamic level normalization.
-- Produces gap score + classification + action priority
-
-Gap output file:
-- `output/module_4/gapengine_output.json`
-
-`Gap score is computed as (JD Requirement − Resume Strength), where higher positive values indicate stronger skill gaps and higher priority for upskilling.`
-
-Output JSON shape (conceptual):
-```json
-{
-	"sql": {
-		"resume_score": 3.2,
-		"jd_score": 8.4,
-		"gap_score": -5.2,
-		"status": "exceeds",
-		"level": "Moderate Gap",
-		"action": "important",
-		"category": "hard_skill",
-		"taxonomy_category": "Data"
-	}
-}
-```
-
-### Module 5: Profession Mapping Engine
-Path: `module5/profession_mapper.py`
-
-Inputs:
-- Resume combined skill scores
-
-Core approach:
-- Uses O*NET-inspired profession dataset
-- Matches resume skill vector against profession role vectors
-- Uses cosine similarity to predict best-fit roles
-
-Output file:
-- `output/module_5/profession_mapping_output.json`
-
-Output JSON includes top-matching professions with similarity scores and skill matches/gaps.
-
-### Module 6: Adaptive Path Engine
-Path: `module6/graph_info.py`
-
-Inputs:
-- Gap JSON (Module 4 output)
-- Profession mapping (Module 5 output)
-- Skill dependency graph and dataset
-
-Core approach:
-- Constructs a directed skill dependency graph and performs prerequisite-aware scheduling using topological ordering to generate optimized learning sequences
-- Computes priority formula: `Priority = Gap × JD Importance × Dependency Weight`
-- Generates temporally structured (week-wise) learning roadmaps using dependency-aware topological scheduling
-- Ensures prerequisites are taught before dependent skills
-
-Output file:
-- `output/module_6/adaptive_path_output.json`
-- `output/module_6/Graphs`
-Key features:
-- Skill dependency graph ensures prerequisites are taught first
-- Difficulty scoring per skill
-- Resource attachment from dataset
-
-### Module 7: Learning Resource Layer
-Path: `module7/resource_layer.py`
-
-Inputs:
-- Adaptive path output (Module 6)
-- Static resource mapping JSON
-- Dataset resources
-
-Core approach:
-- Attaches curated learning resources to each skill in the learning path
-- Priority order: module7 static JSON → module5 dataset → module6 embedded
-- Ensures 2-3 named resources per skill (configurable)
-- Falls back to categorical buckets (cloud, devops, data, etc.) if unavailable
-
-Output file:
-- `output/module_7/learning_resources_output.json`
-
-### Module 8: Final Learning Roadmap
-Path: `module8/reasoning_engine.py`
-
-Inputs:
-- Module 4 gap output (`output/module_4/gapengine_output.json`)
-- Module 5 profession mapping output (`output/module_5/profession_mapping_output.json`)
-- Module 6 adaptive roadmap output (`output/module_6/adaptive_path_output.json`)
-
-Core approach:
-- Synthesizes signals from gap severity, JD importance, profession-fit, and dependency-aware roadmap priority
-- Produces an explainable reasoning trace for:
-	- JD qualification judgement (`matched`, `qualified`, `not_qualified`)
-	- Why specific roadmap skills were prioritized first
-	- Why certain professions were selected as best-fit
-	- Why critical/moderate gaps were marked
-	- Why some skills were deferred in the current roadmap
-- Builds both machine-readable JSON reasoning and human-readable text report
-
-Output files:
-- `output/module_8/reasoning_trace_output.json`
-- `output/module_8/reasoning_trace.txt`
-
-Key output sections (JSON):
-- `jd_qualification_assessment`
-- `decision_perspective`
-- `all_jd_gaps_with_priority`
-- `roadmap_reasoning`
-- `profession_reasoning`
-- `gap_reasoning`
-- `contrast_reasoning`
-- `report_text`
-
-Output JSON shape (conceptual):
-```json
-{
-	"summary_line": "Every recommendation ... explainable",
-	"jd_qualification_assessment": {
-		"verdict": "qualified",
-		"coverage_ratio": 0.67,
-		"summary": "Overall JD judgement: Qualified ...",
-		"reasoning_trace": ["..."]
-	},
-	"decision_perspective": {
-		"best_fit_role": "Backend Engineer",
-		"target_jd_role": "System Software Engineer",
-		"roadmap_policy": "JD alignment first, role support second."
-	},
-	"all_jd_gaps_with_priority": [
-		{
-			"rank": 1,
-			"skill": "sql",
-			"gap_level": "Critical Gap",
-			"gap_score": 4.8
-		}
-	],
-	"roadmap_reasoning": [
-		{
-			"skill": "sql",
-			"heading": "SQL selected first because:",
-			"reasoning_trace": ["..."]
-		}
-	],
-	"report_text": "Reasoning Trace ..."
-}
-```
-
-CLI options (optional):
-- `--top-k` controls how many top items are included per reasoning section (default: 3)
-- `--text-out` controls the rendered text report output path
-
-
-## Run The Full Pipeline
-From the repo root (this directory):
+From the **repository root**:
 
 ```bash
-python run_pipeline.py
+.venv/bin/python pipeline/run_pipeline.py
 ```
 
-Default pipeline inputs in `run_pipeline.py`:
-- Resume: `main_Resume-2.pdf`
-- JD: `System Software Engineer.pdf`
+Or from inside `pipeline/`:
 
-Main generated outputs:
-- `output/resume/module_1/*.txt`
-- `output/resume/module_2/A/layer_a_keywords.json`
-- `output/resume/module_2/B/layer_a_semantic_resume.json`
-- `output/resume/module_2/Module_2_combined.json`
-- `output/jd/module_3/jd_parsed_output.json`
-- `output/jd/module_3/COMBINED/layer_a_combined_scored.json`
-- `output/module_4/gapengine_output.json`
-- `output/module_5/profession_mapping_output.json`
-- `output/module_6/adaptive_path_output.json`
-- `output/module_6/Graphs`
-- `output/module_7/learning_resources_output.json`
-- `output/module_8/reasoning_trace_output.json`
-- `output/module_8/reasoning_trace.txt`
-
-
-## Suggested Local Setup
-Python 3.10+ is recommended.
-
-Install dependencies:
 ```bash
-pip install -r requirements.txt
+python run_pipeline.py --resume main_Resume-2.pdf --job-desc "System Software Engineer.pdf" --output-dir /tmp/skillforge_out
 ```
 
-Notes:
-- Semantic modules auto-select CPU/CUDA.
-- If `sentence-transformers` is missing, semantic extraction will fail until installed.
+Default paths write artifacts to `pipeline/output/` (gitignored at runtime):
+- `resume/module_1/*.txt`, `resume/module_2/{A,B,Module_2_combined.json}`
+- `jd/module_3/{jd_parsed_output.json,jd_resulting_text.txt,module2_Keyword,module2_semantic,COMBINED}`
+- `module_4/gapengine_output.json`, `module_5/profession_mapping_output.json`
+- `module_6/{adaptive_path_output.json,roadmap_jd.json,roadmap_profession.json,Graphs/*.html}`
+- `module_7/learning_resources_output.json`, `module_8/{reasoning_trace_output.json,reasoning_trace.txt}`
 
-## Evaluation:
-- Validated skill extraction consistency across varied resume formats (structured vs unstructured PDFs)
-- Verified semantic mapping correctness for indirect skill mentions (e.g., project descriptions → domain skills)
-- Tested gap prioritization against manually curated role requirements for alignment
+## Local Setup
 
-## Characteristics of this Project:
-This project presents an AI-driven, adaptive onboarding engine that transforms static, one-size-fits-all training into personalized, role-specific learning pathways through structured skill analysis and explainable reasoning:
+Python 3.10+ (3.11 tested) is recommended:
 
-1. **Technical depth**: dual-layer extraction (keyword + semantic), weighted scoring, NetworkX graph reasoning, cosine similarity matching
-2. **Product clarity**: deterministic JSON contracts at each stage, modular outputs from Resume→Gap→Profession→Path→Resources
-3. **Explainability**: confidence scores, skill dependencies, reasoning per recommendation, priority formulas visible in output
-4. **Reliability**: robust parser, fallback extraction, static resource catalogs (no hallucination)
-5. **Originality**: skill dependency graph, adaptive priority weighting, profession mapping before role-specific gaps
+```bash
+pip install -r "skillforge Ai/skillforge Ai/requirements.txt"
+```
 
-## Design Principles:
-- **Deterministic over generative**: avoids hallucination by relying on structured pipelines instead of free-form LLM outputs
-- **Modular architecture**: each stage operates independently via strict JSON contracts
-- **Explainability-first**: every recommendation is traceable to underlying scores and dependencies
-- **Resource efficiency**: designed to run on CPU-only environments without requiring large-scale infrastructure
-
-## Current Implementation Status
-
-- Module 1: Resume parser (`pypdf` + `pdfplumber` + `python-docx`)
-- Module 2: Resume skill extraction (keyword Layer A + semantic Layer B)
-- Module 3: JD parser + requirement weighting (mandatory/required/preferred detection)
-- Module 4: Gap extraction (resume vs JD comparison)
-- Module 5: Profession mapping (O*NET-inspired cosine similarity)
-- Module 6: Adaptive path with skill dependency graph (NetworkX)
-- Module 7: Learning resource layer (static JSON + curated attachment)
-- Module 8: Reasoning trace generator (auto-generate "why" text for each recommendation)
-
-## Known Limitations:
-
-- Semantic extraction quality depends on embedding model generalization
-- Domain-specific or niche skills may not be fully captured in taxonomy
-- JD parsing accuracy varies with highly unstructured or vague job descriptions
-
-## Possible Extensions
-
-- Can extend skill analysis from just Resume to analyzing the provided Proof-of-Work Docs and Pages
-- Job Profile details can be enhanced by inferring patterns from previous hires
-- These details can be further coupled with candidates' performance across various profiles for their better insights
+- Semantic modules auto-select CPU or CUDA and cache embeddings as `.npz` files for fast repeat runs.
+- See [PIPELINE_SCALING.md](PIPELINE_SCALING.md) for all scoring formulas and `mapping_policy` tuning parameters.

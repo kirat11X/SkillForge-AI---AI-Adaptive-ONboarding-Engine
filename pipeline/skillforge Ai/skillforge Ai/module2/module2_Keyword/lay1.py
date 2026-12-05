@@ -2,19 +2,19 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
-from typing import Dict, List, Any, Set, Tuple
+from typing import Any, Dict, List, Set, Tuple
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from shared.taxonomy import SkillTaxonomy, norm_text, pattern_to_phrase  # noqa: E402
+from shared.utils import SOFT_SKILL_NAMES, extract_cgpa  # noqa: E402
 
 
-# -----------------------------
-# CONFIG
-# -----------------------------
-SOFT_SKILLS = {
-    "leadership", "communication", "teamwork", "strategy",
-    "branding", "management", "logistics", "collaboration",
-    "curiosity", "organization", "attention to detail",
-    "problem solving", "adaptability",
-}
+SOFT_SKILLS = set(SOFT_SKILL_NAMES)
 
 SHORT_SKILL_BOUNDARY_RE = re.compile(r"[\w+#.-]")
 CORPORATE_ORG_PREFIX_RE = re.compile(
@@ -25,135 +25,52 @@ CORPORATE_ORG_PREFIX_RE = re.compile(
 )
 CORPORATE_ORG_SUFFIX_RE = re.compile(r"^(?:'s|’s|\s+(?:of|that|which|to|for|in|across|with)\b)")
 
+SECTION_CONTEXT_MAP = {
+    "projects": "project",
+    "project": "project",
+    "experience": "experience",
+    "skills": "skills",
+    "education": "education",
+    "achievements": "other",
+    "leadership_roles": "leadership",
+    "leadership_experience": "leadership",
+    "leadership experience": "leadership",
+    "certifications": "skills",
+}
 
-# -----------------------------
-# HELPERS
-# -----------------------------
+
 def normalize_text(text: str) -> str:
-    return re.sub(r"\s+", " ", text.lower().strip())
+    return norm_text(text)
 
 
-def pattern_to_phrase(pattern: Any) -> str:
-    if not isinstance(pattern, list) or not pattern:
-        return ""
-
-    tokens = []
-    for token in pattern:
-        if not isinstance(token, dict):
-            return ""
-        lower = token.get("LOWER")
-        if not isinstance(lower, str):
-            return ""
-        normalized = normalize_text(lower)
-        if not normalized:
-            return ""
-        tokens.append(normalized)
-
-    return normalize_text(" ".join(tokens))
-
-
-# -----------------------------
-# SECTION DETECTION
-# -----------------------------
 def detect_section(text: str, start_char: int) -> str:
     text_lower = text.lower()
-
     section_keywords = {
         "project": ["project", "projects"],
         "experience": ["experience", "internship", "work"],
         "education": ["education", "university", "college"],
-        "skills": ["skills", "technical skills"]
+        "skills": ["skills", "technical skills"],
     }
-
     window = text_lower[max(0, start_char - 300):start_char]
-
     for section, keywords in section_keywords.items():
         for kw in keywords:
             if kw in window:
                 return section
-
     return "general"
 
 
-# -----------------------------
-# CGPA EXTRACTION
-# -----------------------------
-def extract_cgpa(text: str):
-    patterns = [
-        r'(cgpa|gpa)[^\d]{0,10}(\d\.\d+)',
-        r'(\d\.\d+)\s*/\s*10',
-        r'(\d\.\d+)\s*/\s*4'
-    ]
-
-    for pattern in patterns:
-        match = re.search(pattern, text.lower())
-        if match:
-            value = float(match.group(2) if len(match.groups()) > 1 else match.group(1))
-            return {
-                "value": value,
-                "raw": match.group(0),
-                "scale": "10" if "/10" in match.group(0) else "4"
-            }
-
-    return None
-
-
-# -----------------------------
-# TAXONOMY LOADER
-# -----------------------------
 def load_taxonomy(path: str):
-    data = json.loads(Path(path).read_text())
-
-    skill_to_category = {}
-    skill_to_sub_category = {}
-    all_terms = set()
-    term_to_canonical = {}
-
-    # Root-level aliases (e.g., nlp -> natural language processing)
-    for alias, canonical in data.get("aliases", {}).items():
-        alias_n = normalize_text(alias)
-        canonical_n = normalize_text(canonical)
-        if alias_n and canonical_n:
-            term_to_canonical.setdefault(alias_n, canonical_n)
-            all_terms.add(alias_n)
-
-    for entry in data.get("skills", []):
-        if not isinstance(entry, dict):
-            continue
-        skill_raw = entry.get("canonical_skill")
-        if not skill_raw:
-            continue
-
-        skill = normalize_text(skill_raw)
-        category = entry.get("category", "General")
-        sub_category = entry.get("sub_category") or entry.get("subcategory") or "General"
-
-        skill_to_category[skill] = category
-        skill_to_sub_category[skill] = str(sub_category)
-        all_terms.add(skill)
-        term_to_canonical.setdefault(skill, skill)
-
-        for alias in entry.get("aliases", []):
-            alias_n = normalize_text(alias)
-            all_terms.add(alias_n)
-            term_to_canonical.setdefault(alias_n, skill)
-
-        pattern_phrase = pattern_to_phrase(entry.get("pattern"))
-        if pattern_phrase:
-            all_terms.add(pattern_phrase)
-            term_to_canonical.setdefault(pattern_phrase, skill)
-
-    return all_terms, skill_to_category, skill_to_sub_category, term_to_canonical
+    taxonomy = SkillTaxonomy.from_file(path)
+    return (
+        set(taxonomy.all_terms),
+        dict(taxonomy.skill_to_category),
+        dict(taxonomy.skill_to_sub_category),
+        dict(taxonomy.term_to_canonical),
+    )
 
 
-# -----------------------------
-# MATCHER
-# -----------------------------
 def extract_matches(text: str, skills: Set[str], term_to_canonical: Dict[str, str]):
-    """
-    Fast matcher: token n-gram search against taxonomy terms.
-    Avoids O(num_skills * text_len) regex scans.
-    """
+    """Fast matcher: token n-gram search against taxonomy terms."""
     matches = []
     seen = set()
 
@@ -164,10 +81,7 @@ def extract_matches(text: str, skills: Set[str], term_to_canonical: Dict[str, st
     if not token_spans:
         return matches
 
-    # Max words in a taxonomy term controls n-gram size.
-    max_len = max((len(term.split()) for term in skills), default=1)
-    max_len = min(max_len, 8)
-
+    max_len = min(max((len(term.split()) for term in skills), default=1), 8)
     norm_tokens = [normalize_text(tok) for tok, _, _ in token_spans]
 
     for i in range(len(token_spans)):
@@ -227,75 +141,53 @@ def _extract_evidence_snippet(text: str, start: int, end: int, radius: int = 45)
     return snippet
 
 
-# -----------------------------
-# MAIN BUILDER (IMPORTANT)
-# -----------------------------
-def build_output(text: str, matches: List[Dict], skill_to_category: Dict, skill_to_sub_category: Dict):
-    skill_data = {}
-
-    for m in matches:
-        skill = m["skill"]
-        section = detect_section(text, m["start"])
+def _record_skill_match(
+    skill_data: Dict[str, Any],
+    skill: str,
+    section: str,
+    snippet: str,
+    skill_to_category: Dict[str, str],
+    skill_to_sub_category: Dict[str, str],
+) -> None:
+    if skill not in skill_data:
         category = skill_to_category.get(skill, "General")
         sub_category = skill_to_sub_category.get(skill, "General")
+        is_soft = skill in SOFT_SKILLS or str(category).strip().lower() == "soft skills"
+        skill_data[skill] = {
+            "confidence": 1.0,
+            "source": ["keyword"],
+            "mentions": 0,
+            "contexts": set(),
+            "category": "soft_skill" if is_soft else "hard_skill",
+            "taxonomy_category": category,
+            "sub_category": sub_category,
+            "sections": set(),
+            "evidence": [],
+        }
 
-        if skill not in skill_data:
-            skill_data[skill] = {
-                "confidence": 1.0,
-                "source": ["keyword"],
-                "mentions": 0,
-                "contexts": set(),
-                "category": "soft_skill" if (skill in SOFT_SKILLS or str(category).strip().lower() == "soft skills") else "hard_skill",
-                "taxonomy_category": category,
-                "sub_category": sub_category,
-                "sections": set(),
-                "evidence": [],
-            }
+    skill_data[skill]["mentions"] += 1
+    skill_data[skill]["contexts"].add(section)
+    skill_data[skill]["sections"].add(section)
 
-        skill_data[skill]["mentions"] += 1
-        skill_data[skill]["contexts"].add(section)
-        skill_data[skill]["sections"].add(section)
+    evidence_list = skill_data[skill]["evidence"]
+    if len(evidence_list) < 3 and snippet and snippet not in evidence_list:
+        evidence_list.append(snippet)
 
-        evidence_list = skill_data[skill]["evidence"]
-        if len(evidence_list) < 3:
-            snippet = _extract_evidence_snippet(text, m["start"], m["end"])
-            if snippet and snippet not in evidence_list:
-                evidence_list.append(snippet)
 
-    # Convert sets → lists
+def _finalize_skill_data(skill_data: Dict[str, Any], text: str) -> Dict[str, Any]:
     for skill in skill_data:
         skill_data[skill]["contexts"] = list(skill_data[skill]["contexts"])
         skill_data[skill]["sections"] = list(skill_data[skill]["sections"])
 
-    # CGPA
     cgpa = extract_cgpa(text)
     if cgpa:
         skill_data["__cgpa__"] = cgpa
 
-    # META
     skill_data["__meta__"] = {
         "skills_count": len(skill_data) - (1 if "__cgpa__" in skill_data else 0),
-        "semantic_device": "cpu"
+        "semantic_device": "cpu",
     }
-
     return skill_data
-
-
-# -----------------------------
-# PIPELINE CLASS
-# -----------------------------
-SECTION_CONTEXT_MAP = {
-    "projects": "project",
-    "project": "project",
-    "experience": "experience",
-    "skills": "skills",
-    "education": "education",
-    "achievements": "other",
-    "leadership_roles": "leadership",
-    "leadership_experience": "leadership",
-    "leadership experience": "leadership",
-    "certifications": "skills",
-}
 
 
 def _linearize_table_rows(tables: List[Dict[str, Any]]) -> List[Tuple[str, str]]:
@@ -321,39 +213,44 @@ def _linearize_table_rows(tables: List[Dict[str, Any]]) -> List[Tuple[str, str]]
     return linearized
 
 
+def build_output(text: str, matches: List[Dict], skill_to_category: Dict, skill_to_sub_category: Dict):
+    skill_data: Dict[str, Any] = {}
+    for m in matches:
+        section = detect_section(text, m["start"])
+        snippet = _extract_evidence_snippet(text, m["start"], m["end"])
+        _record_skill_match(skill_data, m["skill"], section, snippet, skill_to_category, skill_to_sub_category)
+    return _finalize_skill_data(skill_data, text)
+
+
 class LayerAExtractor:
-    def __init__(self, taxonomy_path: str):
-        self.skills, self.skill_to_category, self.skill_to_sub_category, self.term_to_canonical = load_taxonomy(taxonomy_path)
+    """Taxonomy-driven keyword skill extractor with section and table awareness."""
 
-    def _add_match(
+    def __init__(
         self,
-        skill_data: Dict[str, Any],
-        skill: str,
-        section: str,
-        snippet: str,
-    ) -> None:
-        if skill not in skill_data:
-            category = self.skill_to_category.get(skill, "General")
-            sub_category = self.skill_to_sub_category.get(skill, "General")
-            skill_data[skill] = {
-                "confidence": 1.0,
-                "source": ["keyword"],
-                "mentions": 0,
-                "contexts": set(),
-                "category": "soft_skill" if (skill in SOFT_SKILLS or str(category).strip().lower() == "soft skills") else "hard_skill",
-                "taxonomy_category": category,
-                "sub_category": sub_category,
-                "sections": set(),
-                "evidence": [],
-            }
+        taxonomy_path: str,
+        *,
+        override_aliases: bool = False,
+        include_patterns: bool = True,
+    ):
+        self.taxonomy = SkillTaxonomy.from_file(taxonomy_path)
+        all_terms, term_map = self.taxonomy.build_term_index(
+            override_existing=override_aliases,
+            include_patterns=include_patterns,
+        )
+        self.skills = set(all_terms)
+        self.skill_to_category = dict(self.taxonomy.skill_to_category)
+        self.skill_to_sub_category = dict(self.taxonomy.skill_to_sub_category)
+        self.term_to_canonical = dict(term_map)
 
-        skill_data[skill]["mentions"] += 1
-        skill_data[skill]["contexts"].add(section)
-        skill_data[skill]["sections"].add(section)
-
-        evidence_list = skill_data[skill]["evidence"]
-        if len(evidence_list) < 3 and snippet and snippet not in evidence_list:
-            evidence_list.append(snippet)
+    def _add_match(self, skill_data: Dict[str, Any], skill: str, section: str, snippet: str) -> None:
+        _record_skill_match(
+            skill_data,
+            skill,
+            section,
+            snippet,
+            self.skill_to_category,
+            self.skill_to_sub_category,
+        )
 
     def run(
         self,
@@ -392,7 +289,6 @@ class LayerAExtractor:
                 snippet = _extract_evidence_snippet(row_text, m["start"], m["end"])
                 self._add_match(skill_data, skill, table_ctx, snippet)
 
-        # Fallback: capture any skills in unsectioned parts of raw_text
         for m in extract_matches(text, self.skills, self.term_to_canonical):
             skill = m["skill"]
             if skill in seen_structured_skills:
@@ -401,24 +297,9 @@ class LayerAExtractor:
             snippet = _extract_evidence_snippet(text, m["start"], m["end"])
             self._add_match(skill_data, skill, section, snippet)
 
-        for skill in skill_data:
-            skill_data[skill]["contexts"] = list(skill_data[skill]["contexts"])
-            skill_data[skill]["sections"] = list(skill_data[skill]["sections"])
-
-        cgpa = extract_cgpa(text)
-        if cgpa:
-            skill_data["__cgpa__"] = cgpa
-
-        skill_data["__meta__"] = {
-            "skills_count": len(skill_data) - (1 if "__cgpa__" in skill_data else 0),
-            "semantic_device": "cpu",
-        }
-        return skill_data
+        return _finalize_skill_data(skill_data, text)
 
 
-# -----------------------------
-# CLI
-# -----------------------------
 if __name__ == "__main__":
     import argparse
 
@@ -431,7 +312,6 @@ if __name__ == "__main__":
     parser.add_argument("--output", default=None)
 
     args = parser.parse_args()
-
     input_path = args.input_opt or args.input_file
     taxonomy_path = args.taxonomy_opt or args.taxonomy_file
     output_path = args.output or args.output_file
@@ -440,10 +320,8 @@ if __name__ == "__main__":
         parser.error("Input and taxonomy are required. Provide positional args or --input/--taxonomy.")
 
     text = Path(input_path).read_text(encoding="utf-8")
-
     extractor = LayerAExtractor(taxonomy_path)
     result = extractor.run(text)
-
     output_json = json.dumps(result, indent=2)
 
     if output_path:

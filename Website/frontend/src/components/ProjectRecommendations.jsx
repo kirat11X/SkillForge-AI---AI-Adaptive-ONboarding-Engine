@@ -1,12 +1,7 @@
+import { difficultyClass } from '../utils/formatting'
+
 function getProjectKey(project, index) {
   return String(project?.id || project?.title || project?.name || `project-${index}`)
-}
-
-function difficultyClass(difficulty) {
-  const norm = String(difficulty || '').toLowerCase()
-  if (norm.includes('beginner') || norm.includes('easy')) return 'difficulty-beginner'
-  if (norm.includes('advanced') || norm.includes('hard')) return 'difficulty-advanced'
-  return 'difficulty-intermediate'
 }
 
 function ProjectRecommendations({

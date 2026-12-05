@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
@@ -10,40 +10,21 @@ from typing import Any, Dict, List, Mapping, Optional
 MODULE7_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = MODULE7_DIR.parent
 REPO_ROOT = PROJECT_ROOT.parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from shared.resource_catalog import (  # noqa: E402
+    FALLBACK_METADATA_ENRICHMENTS,
+    GENERIC_RESOURCE_TITLES,
+    SYNTHETIC_PLACEHOLDER_TITLE_RE,
+    ResourceCatalog,
+)
+from shared.utils import as_float as _as_float, load_json_dict as _load_json  # noqa: E402
 
 DEFAULT_ADAPTIVE_JSON = REPO_ROOT / "output" / "module_6" / "adaptive_path_output.json"
 DEFAULT_DATASET_JSON = PROJECT_ROOT / "module5" / "profession_mapping_engine_dataset_v7.json"
 DEFAULT_RESOURCES_JSON = MODULE7_DIR / "resources.json"
 DEFAULT_OUTPUT_JSON = REPO_ROOT / "output" / "module_7" / "learning_resources_output.json"
-
-GENERIC_RESOURCE_TITLES = {
-    "official documentation",
-    "official tool documentation",
-    "freecodecamp / youtube beginner tutorials",
-    "hands-on labs",
-}
-
-SYNTHETIC_PLACEHOLDER_TITLE_RE = re.compile(
-    r"^.+\s+(?:guide|essentials|documentation|learning path|hands-on practice|practical exercises)$",
-    re.I,
-)
-
-FALLBACK_METADATA_ENRICHMENTS: Dict[str, Dict[str, str]] = {
-    "kaggle learn": {"platform": "Kaggle", "url": "https://www.kaggle.com/learn"},
-    "mdn web docs": {"platform": "MDN", "url": "https://developer.mozilla.org/"},
-    "freecodecamp": {"platform": "freeCodeCamp", "url": "https://www.freecodecamp.org/"},
-    "freecodecamp / youtube beginner tutorials": {"platform": "freeCodeCamp", "url": "https://www.freecodecamp.org/"},
-    "postman learning center": {"platform": "Postman", "url": "https://learning.postman.com/"},
-    "owasp resources": {"platform": "OWASP", "url": "https://owasp.org/"},
-    "nist guidance": {"platform": "NIST", "url": "https://csrc.nist.gov/"},
-    "google re:work": {"platform": "Google", "url": "https://rework.withgoogle.com/"},
-    "pmi resources": {"platform": "PMI", "url": "https://www.pmi.org/"},
-    "cloud skill builder": {"platform": "AWS Skill Builder", "url": "https://skillbuilder.aws/"},
-    "official documentation": {"platform": "Official Docs"},
-    "official library documentation": {"platform": "Official Docs"},
-    "official framework documentation": {"platform": "Official Docs"},
-    "official tool documentation": {"platform": "Official Docs"},
-}
 
 
 def _parse_args() -> argparse.Namespace:
@@ -61,25 +42,8 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _load_json(path: Path) -> Dict[str, Any]:
-    if not path.exists():
-        raise FileNotFoundError(f"JSON file not found: {path}")
-
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError(f"Expected a top-level JSON object in {path}")
-    return data
-
-
 def _norm_skill(value: object) -> str:
-    return str(value or "").strip().lower()
-
-
-def _as_float(value: object, default: float = 0.0) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
+    return ResourceCatalog.normalize_key(value)
 
 
 class LearningResourceLayer:
@@ -116,106 +80,37 @@ class LearningResourceLayer:
             int(_as_float(self.mapping_policy.get("maximum_named_resources_per_skill", 3), default=3)),
             self.minimum_named_resources,
         )
+        self.catalog = ResourceCatalog(
+            alias_map=self.alias_map,
+            resource_fallbacks=self.resource_fallbacks,
+            minimum_named_resources=self.minimum_named_resources,
+            maximum_named_resources=self.maximum_named_resources,
+        )
 
     def _canonical_skill(self, value: object) -> str:
-        current = _norm_skill(value)
-        if not current:
-            return ""
-
-        visited = set()
-        while current and current not in visited:
-            visited.add(current)
-            mapped = _norm_skill(self.alias_map.get(current))
-            if not mapped or mapped == current:
-                break
-            current = mapped
-        return current
+        return self.catalog.canonical_skill(value)
 
     def _fallback_bucket_for_skill(self, skill: str) -> str:
-        normalized = _norm_skill(skill)
-
-        bucket_rules = {
-            "cloud": {"aws", "azure", "gcp", "cloud", "terraform"},
-            "devops": {"docker", "kubernetes", "ci/cd", "devops", "airflow", "monitoring"},
-            "data": {
-                "sql",
-                "excel",
-                "pandas",
-                "numpy",
-                "statistics",
-                "analytics",
-                "analysis",
-                "tableau",
-                "power bi",
-                "dashboard",
-                "reporting",
-            },
-            "backend": {"api", "backend", "django", "flask", "fastapi", "database"},
-            "frontend": {"html", "css", "javascript", "react", "frontend", "ui"},
-            "security": {"security", "owasp", "siem", "threat"},
-            "management": {"agile", "stakeholder", "communication", "documentation", "planning", "roadmap"},
-        }
-
-        for bucket, keywords in bucket_rules.items():
-            if any(keyword in normalized for keyword in keywords):
-                return bucket
-
-        return "technical"
+        return self.catalog.fallback_bucket_for_skill(skill)
 
     def _resource_title(self, payload: object) -> str:
-        if isinstance(payload, dict):
-            return str(payload.get("title") or "").strip()
-        return ""
+        return self.catalog.resource_title(payload)
 
     def _is_synthetic_placeholder(self, item: Mapping[str, Any]) -> bool:
-        title = self._resource_title(item)
-        if not title:
-            return True
-        if item.get("url"):
-            return False
-        if _norm_skill(title) in GENERIC_RESOURCE_TITLES:
-            return True
-        return bool(SYNTHETIC_PLACEHOLDER_TITLE_RE.match(title))
+        return self.catalog.is_synthetic_placeholder(item)
 
     def _enrich_fallback_item(self, item: Mapping[str, Any]) -> Dict[str, Any]:
-        enriched = dict(item)
-        key = _norm_skill(self._resource_title(enriched))
-        meta = FALLBACK_METADATA_ENRICHMENTS.get(key)
-        if meta:
-            if not enriched.get("platform") and meta.get("platform"):
-                enriched["platform"] = meta["platform"]
-            if not enriched.get("url") and meta.get("url"):
-                enriched["url"] = meta["url"]
-        return enriched
+        return self.catalog.enrich_fallback_item(item)
 
     def _is_generic_placeholder_group(self, resources: List[Dict[str, Any]]) -> bool:
-        titled = [item for item in resources if self._resource_title(item)]
-        if not titled:
-            return False
-        return all(self._is_synthetic_placeholder(item) for item in titled)
+        return self.catalog.is_generic_placeholder_group(resources)
 
     def _merge_resources(self, *resource_groups: object, allow_generic_fallbacks: bool = False) -> List[Dict[str, Any]]:
-        merged: List[Dict[str, Any]] = []
-        seen = set()
-
-        for group in resource_groups:
-            if not isinstance(group, list):
-                continue
-            for item in group:
-                if not isinstance(item, dict):
-                    continue
-                title = self._resource_title(item)
-                if not title:
-                    continue
-                if not allow_generic_fallbacks and self._is_synthetic_placeholder(item):
-                    continue
-                key = _norm_skill(title)
-                if key in seen:
-                    continue
-                seen.add(key)
-                merged.append(self._enrich_fallback_item(item) if allow_generic_fallbacks else item)
-
-        return merged
+        return self.catalog.merge_resources(
+            *resource_groups,
+            filter_placeholders=True,
+            allow_generic_fallbacks=allow_generic_fallbacks,
+        )
 
     def _resources_for_skill(self, skill: str, existing_resources: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
         normalized = self._canonical_skill(skill)
@@ -224,84 +119,16 @@ class LearningResourceLayer:
             ("module5_dataset_resources", self.dataset_resources.get(normalized)),
             ("module6_embedded_resources", existing_resources),
         ]
-        resource_sources: List[str] = []
-        merged_resources: List[Dict[str, Any]] = []
-
-        for source_name, resource_group in ordered_sources:
-            curated_group = self._curate_resources(self._merge_resources(resource_group))
-            if source_name == "module6_embedded_resources" and self._is_generic_placeholder_group(curated_group):
-                curated_group = []
-            if not curated_group:
-                continue
-            if not merged_resources:
-                merged_resources = curated_group
-                resource_sources.append(source_name)
-                if len(merged_resources) >= self.minimum_named_resources:
-                    break
-                continue
-
-            if len(merged_resources) >= self.minimum_named_resources:
-                break
-
-            merged_resources = self._curate_resources(self._merge_resources(merged_resources, curated_group))
-            resource_sources.append(source_name)
-            if len(merged_resources) >= self.minimum_named_resources:
-                break
-
-        fallback_bucket = self._fallback_bucket_for_skill(normalized)
-        fallback_resources = self.resource_fallbacks.get(fallback_bucket, [])
-        if not isinstance(fallback_resources, list) or not fallback_resources:
-            fallback_bucket = "technical"
-            fallback_resources = self.resource_fallbacks.get("technical", [])
-        fallback_list = fallback_resources if isinstance(fallback_resources, list) else []
-        fallback_used = False
-        if len(merged_resources) < self.minimum_named_resources and fallback_list:
-            merged_resources = self._merge_resources(merged_resources, fallback_list, allow_generic_fallbacks=True)
-            resource_sources.append(f"dataset_fallback_resources:{fallback_bucket}")
-            fallback_used = True
-
-        if not resource_sources:
-            resource_sources.append(f"dataset_fallback_resources:{fallback_bucket}")
-            fallback_used = True
-
-        return {
-            "resources": self._curate_resources(merged_resources),
-            "resource_source": " + ".join(resource_sources),
-            "resource_sources": resource_sources,
-            "fallback_used": fallback_used,
-        }
+        return self.catalog.select_for_skill(
+            normalized,
+            ordered_sources,
+            skip_embedded_placeholders=True,
+            embedded_source_name="module6_embedded_resources",
+            filter_placeholders=True,
+        )
 
     def _curate_resources(self, resources: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        if len(resources) <= self.maximum_named_resources:
-            return resources
-
-        level_order = ("beginner", "intermediate", "advanced")
-        selected: List[Dict[str, Any]] = []
-        selected_titles = set()
-
-        for level in level_order:
-            for item in resources:
-                title = self._resource_title(item)
-                if not title or _norm_skill(title) in selected_titles:
-                    continue
-                if _norm_skill(item.get("level")) != level:
-                    continue
-                selected.append(item)
-                selected_titles.add(_norm_skill(title))
-                break
-            if len(selected) >= self.maximum_named_resources:
-                return selected[: self.maximum_named_resources]
-
-        for item in resources:
-            title = self._resource_title(item)
-            if not title or _norm_skill(title) in selected_titles:
-                continue
-            selected.append(item)
-            selected_titles.add(_norm_skill(title))
-            if len(selected) >= self.maximum_named_resources:
-                break
-
-        return selected[: self.maximum_named_resources]
+        return self.catalog.curate_resources(resources)
 
     def _format_track_items(self, track_payload: Mapping[str, Any]) -> List[Dict[str, Any]]:
         roadmap_details = track_payload.get("roadmap_details", [])

@@ -3,11 +3,23 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List
 
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
+if str(PROJECT_DIR) not in sys.path:
+    sys.path.insert(0, str(PROJECT_DIR))
+
+from shared.utils import (  # noqa: E402
+    LEVEL_RANKS,
+    SOFT_SKILL_NAMES,
+    as_float as _as_float,
+    as_int as _as_int,
+    load_json_dict as _load_json,
+)
+
 DEFAULT_FIRST_JSON = PROJECT_DIR / "module2" / "layer_a_combined_scored.json"
 DEFAULT_SECOND_JSON = PROJECT_DIR / "module_3_jd" / "jd_req" / "layer_a_combined_scored.json"
 DEFAULT_OUTPUT_JSON = PROJECT_DIR / "module4" / "gapengine_output.json"
@@ -21,7 +33,6 @@ PRESERVED_TEXT_FIELDS = (
 )
 FIRST_SCORE_FIELD = "resulting_score"
 SECOND_SCORE_FIELD = "weight"
-LEVEL_RANKS = {"entry": 0, "mid": 1, "senior": 2}
 LEVEL_BASE_FACTORS = {
     0: 1.0,
     1: 0.9,
@@ -29,22 +40,6 @@ LEVEL_BASE_FACTORS = {
     3: 0.72,
 }
 MIN_LEVEL_NORMALIZATION_FACTOR = 0.65
-
-SOFT_SKILL_NAMES: Set[str] = {
-    "curiosity",
-    "organization",
-    "attention to detail",
-    "problem solving",
-    "adaptability",
-    "communication",
-    "leadership",
-    "teamwork",
-    "collaboration",
-    "strategy",
-    "branding",
-    "management",
-    "logistics",
-}
 
 _CORPORATE_ORG_RE = re.compile(
     r"\b(?:global|our|the|an|a|this|that|your|their|its|each|every|any|"
@@ -170,34 +165,10 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _load_json(path: Path) -> Dict[str, Any]:
-    if not path.exists():
-        raise FileNotFoundError(f"JSON file not found: {path}")
-
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError(f"Expected a top-level JSON object in {path}")
-    return data
-
-
 def _pick_text_field(field: str, first_item: Dict[str, Any], second_item: Dict[str, Any]) -> Any:
     if field in first_item and first_item[field] not in (None, ""):
         return first_item[field]
     return second_item.get(field)
-
-
-def _as_float(value: Any, default: float = 0.0) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def _as_int(value: Any, default: int = 0) -> int:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
 
 
 def _normalize_level(value: Any, default: str = "entry") -> str:
@@ -394,11 +365,19 @@ def build_gap_json(first_data: Dict[str, Any], second_data: Dict[str, Any]) -> D
     return output
 
 
+class GapAnalyzer:
+    """Level-aware resume-vs-JD skill gap analyzer."""
+
+    def analyze(self, first_data: Dict[str, Any], second_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Compute non-negative skill deficits and OR-clause satisfaction."""
+        return build_gap_json(first_data, second_data)
+
+
 def main() -> None:
     args = _parse_args()
     first_data = _load_json(args.first_json)
     second_data = _load_json(args.second_json)
-    output = build_gap_json(first_data, second_data)
+    output = GapAnalyzer().analyze(first_data, second_data)
 
     args.output_json.parent.mkdir(parents=True, exist_ok=True)
     args.output_json.write_text(json.dumps(output, indent=2), encoding="utf-8")

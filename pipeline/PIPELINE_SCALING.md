@@ -4,8 +4,8 @@ This note explains how scores are scaled across modules so the outputs stay inte
 
 ## Canonicalization First
 
-- Skills are canonicalized before scoring.
-- The shared alias map lives in [`skillforge Ai/skillforge Ai/module5/profession_mapping_engine_dataset_v7.json`](skillforge Ai/skillforge Ai/module5/profession_mapping_engine_dataset_v7.json).
+- Taxonomy and term matching share a single loader via [`SkillTaxonomy`](skillforge%20Ai/skillforge%20Ai/shared/taxonomy.py) over `skill_taxonomy_500plus(1).json` (1,564 canonical skills across 1,575 taxonomy entries).
+- Downstream graph mapping, role matching, and curated resources normalize aliases through [`ResourceCatalog`](skillforge%20Ai/skillforge%20Ai/shared/resource_catalog.py) and `alias_map` inside [`profession_mapping_engine_dataset_v7.json`](skillforge%20Ai/skillforge%20Ai/module5/profession_mapping_engine_dataset_v7.json) (57 roles).
 - Examples:
   - `api` -> `apis`
   - `natural language processing` -> `nlp`
@@ -175,6 +175,12 @@ Important knobs:
 
 - `minimum_named_resources_per_skill = 2`
 - `maximum_named_resources_per_skill = 3`
+
+### Time-Budget Optimization (`PCKPOptimizer`) & Readiness Coverage
+
+- `module6/pckp_optimizer.py` (`PCKPOptimizer`) maximizes total unlocked gap value within `budget_hours` using exact HiGHS MILP (`scipy.optimize.milp`) while enforcing DAG prerequisite constraints (`x[child] <= x[parent]`).
+- `projected_coverage_gain` normalizes selected value against the total gap value denominator (`totalGapValue`) so slider adjustments stay comparable in `[0, 1]`.
+- `module8/reasoning_engine.py` (`ReasoningEngine`) computes `coverage_ratio = sum(min(resume_score, jd_score)) / sum(jd_score)` for JD qualification verdicts (`matched`, `qualified`, `borderline`, `not_qualified`).
 
 ## Single Source Of Truth
 

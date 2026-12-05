@@ -10,6 +10,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/cli": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
     "@xyflow/react": "^13.0.3",
     "elkjs": "^0.12.2",
     "lucide-react": "^1.84.0",

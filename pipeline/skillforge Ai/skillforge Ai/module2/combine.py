@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import re
+import sys
 from datetime import date
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set, Tuple
@@ -16,13 +17,18 @@ DEFAULT_KEYWORD_JSON = REPO_ROOT / "output" / "resume" / "module_2" / "A" / "lay
 DEFAULT_SEMANTIC_JSON = REPO_ROOT / "output" / "resume" / "module_2" / "B" / "layer_a_semantic_resume.json"
 DEFAULT_OUTPUT_JSON = REPO_ROOT / "output" / "resume" / "module_2" / "layer_a_combined_scored.json"
 
-
-import sys
-
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from shared.aliases import normalize_skill_name  # noqa: E402
+from shared.utils import (  # noqa: E402
+    LEVEL_RANKS,
+    NUMBER_WORDS,
+    SOFT_SKILL_NAMES,
+    as_float as _as_float,
+    as_int as _as_int,
+    load_json_dict as _load_json,
+)
 
 
 HARD_CONTEXT_WEIGHTS = {
@@ -47,22 +53,6 @@ SOFT_CONTEXT_WEIGHTS = {
     "general": 0.5,
     "other": 0.5,
     "unknown": 0.5,
-}
-
-SOFT_SKILL_NAMES = {
-    "curiosity",
-    "organization",
-    "attention to detail",
-    "problem solving",
-    "adaptability",
-    "communication",
-    "leadership",
-    "teamwork",
-    "collaboration",
-    "strategy",
-    "branding",
-    "management",
-    "logistics",
 }
 
 # Skill-type preference multipliers.
@@ -90,19 +80,6 @@ SOFT_CONTEXT_BONUS = {
     "experience": 0.75,
     "leadership": 0.75,
     "leadership_roles": 0.75,
-}
-
-NUMBER_WORDS = {
-    "one": 1,
-    "two": 2,
-    "three": 3,
-    "four": 4,
-    "five": 5,
-    "six": 6,
-    "seven": 7,
-    "eight": 8,
-    "nine": 9,
-    "ten": 10,
 }
 
 MONTH_NAME_TO_NUMBER = {
@@ -148,9 +125,6 @@ YEAR_WORD_PLAIN_RE = re.compile(
     r"(?i)\b(one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:years?|yrs?)(?:['’]s?)?\b"
 )
 
-LEVEL_RANKS = {"entry": 0, "mid": 1, "senior": 2}
-
-
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Combine module2 keyword + semantic JSON and score each skill."
@@ -162,26 +136,6 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--semantic-json", type=Path, default=None)
     parser.add_argument("--output-json", type=Path, default=None)
     return parser.parse_args()
-
-
-def _load_json(path: Path) -> Dict[str, object]:
-    if not path.exists():
-        raise FileNotFoundError(f"JSON file not found: {path}")
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _as_float(value: object, default: float = 0.0) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def _as_int(value: object, default: int = 0) -> int:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
 
 
 def _normalize_context(context: str) -> str:
@@ -580,6 +534,57 @@ def _build_final_scores(
     return output
 
 
+class SkillScoreCombiner:
+    """Fuse keyword and semantic resume skill payloads into final strength scores."""
+
+    def combine(
+        self,
+        keyword_data: Dict[str, object],
+        semantic_data: Dict[str, object],
+        *,
+        raw_text: Optional[str] = None,
+        keyword_json: Optional[Path] = None,
+        semantic_json: Optional[Path] = None,
+    ) -> Dict[str, object]:
+        """Combine keyword and semantic evidence, level profile, and final scores."""
+        merged = _merge_skill_payloads(keyword_data, semantic_data)
+        cgpa_payload = semantic_data.get("__cgpa__") or keyword_data.get("__cgpa__")
+        candidate_level_profile = _infer_candidate_level_profile(
+            cgpa_payload,
+            semantic_data,
+            raw_text=raw_text,
+        )
+        combined_scores: Dict[str, object] = _build_final_scores(
+            merged,
+            cgpa_payload=cgpa_payload,
+            experience_months=float(candidate_level_profile.get("estimated_experience_months", 0.0) or 0.0),
+        )
+        combined_scores["__cgpa__"] = cgpa_payload
+        combined_scores["__meta__"] = {
+            "keyword_json": str(keyword_json) if keyword_json else "in-memory",
+            "semantic_json": str(semantic_json) if semantic_json else "in-memory",
+            "skills_count": len([k for k in combined_scores.keys() if not k.startswith("__")]),
+            "candidate_level_profile": candidate_level_profile,
+            "scoring_formula": {
+                "confidence_fusion": "0.6*keyword_confidence + 0.4*semantic_confidence",
+                "strength_engine": "SkillScore = SectionWeight + FrequencyWeight + ContextWeight",
+                "education_engine": "EducationScore = min(5, CGPA_on_10_scale * 0.5) for hard skills when context includes education",
+                "normalized_strength": "min(10, raw_strength/2), with a soft-skill normalized-strength cap applied afterward",
+                "both_sources_multiplier": 1.15,
+                "single_source_multiplier": 0.75,
+                "hard_skill_multiplier": HARD_SKILL_MULTIPLIER,
+                "soft_skill_multiplier": SOFT_SKILL_MULTIPLIER,
+                "section_weights": HARD_CONTEXT_WEIGHTS,
+                "soft_skill_section_weights": SOFT_CONTEXT_WEIGHTS,
+                "hard_context_bonus": HARD_CONTEXT_BONUS,
+                "soft_skill_context_bonus": SOFT_CONTEXT_BONUS,
+                "soft_skill_normalized_strength_cap": SOFT_SKILL_NORMALIZED_STRENGTH_CAP,
+                "cgpa_application_policy": "CGPA boost applies only to hard skills that appear in education context.",
+            },
+        }
+        return combined_scores
+
+
 def main() -> None:
     args = _parse_args()
     args.keyword_json = args.keyword_json or args.keyword_json_pos or DEFAULT_KEYWORD_JSON
@@ -588,39 +593,12 @@ def main() -> None:
 
     keyword_data = _load_json(args.keyword_json)
     semantic_data = _load_json(args.semantic_json)
-
-    merged = _merge_skill_payloads(keyword_data, semantic_data)
-    cgpa_payload = semantic_data.get("__cgpa__") or keyword_data.get("__cgpa__")
-    candidate_level_profile = _infer_candidate_level_profile(cgpa_payload, semantic_data)
-    combined_scores = _build_final_scores(
-        merged,
-        cgpa_payload=cgpa_payload,
-        experience_months=float(candidate_level_profile.get("estimated_experience_months", 0.0) or 0.0),
+    combined_scores = SkillScoreCombiner().combine(
+        keyword_data,
+        semantic_data,
+        keyword_json=args.keyword_json,
+        semantic_json=args.semantic_json,
     )
-
-    combined_scores["__cgpa__"] = cgpa_payload
-    combined_scores["__meta__"] = {
-        "keyword_json": str(args.keyword_json),
-        "semantic_json": str(args.semantic_json),
-        "skills_count": len([k for k in combined_scores.keys() if not k.startswith("__")]),
-        "candidate_level_profile": candidate_level_profile,
-        "scoring_formula": {
-            "confidence_fusion": "0.6*keyword_confidence + 0.4*semantic_confidence",
-            "strength_engine": "SkillScore = SectionWeight + FrequencyWeight + ContextWeight",
-            "education_engine": "EducationScore = min(5, CGPA_on_10_scale * 0.5) for hard skills when context includes education",
-            "normalized_strength": "min(10, raw_strength/2), with a soft-skill normalized-strength cap applied afterward",
-            "both_sources_multiplier": 1.15,
-            "single_source_multiplier": 0.75,
-            "hard_skill_multiplier": HARD_SKILL_MULTIPLIER,
-            "soft_skill_multiplier": SOFT_SKILL_MULTIPLIER,
-            "section_weights": HARD_CONTEXT_WEIGHTS,
-            "soft_skill_section_weights": SOFT_CONTEXT_WEIGHTS,
-            "hard_context_bonus": HARD_CONTEXT_BONUS,
-            "soft_skill_context_bonus": SOFT_CONTEXT_BONUS,
-            "soft_skill_normalized_strength_cap": SOFT_SKILL_NORMALIZED_STRENGTH_CAP,
-            "cgpa_application_policy": "CGPA boost applies only to hard skills that appear in education context.",
-        },
-    }
 
     args.output_json.parent.mkdir(parents=True, exist_ok=True)
     args.output_json.write_text(json.dumps(combined_scores, indent=2, ensure_ascii=False), encoding="utf-8")

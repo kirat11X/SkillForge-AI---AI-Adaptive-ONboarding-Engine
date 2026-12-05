@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 try:
     import pdfplumber
@@ -373,3 +373,80 @@ def _parse_generic_entries(lines: List[str]) -> List[str]:
             seen.add(key)
             deduped.append(entry)
     return deduped
+
+
+class SectionedDocumentParser:
+    """Base OOD parser for extracting headings, sections, links, and tables."""
+
+    def __init__(
+        self,
+        target_sections: Tuple[str, ...],
+        section_patterns: Dict[str, Tuple[str, ...]],
+        skill_sections: Iterable[str] = (),
+    ) -> None:
+        """Configure section targets, alias headings, and comma-split skill sections."""
+        self.target_sections = tuple(target_sections)
+        self.section_patterns = dict(section_patterns)
+        self.skill_sections = frozenset(skill_sections)
+
+    def _match_heading_fallback(self, raw_line: str, normalized: str) -> Optional[str]:
+        return None
+
+    def match_heading(self, line: str) -> Optional[str]:
+        """Match a short line against known section aliases or subclass regex fallbacks."""
+        if not line or len(line.split()) > 4:
+            return None
+
+        normalized = _normalize_heading(line)
+        for section, aliases in self.section_patterns.items():
+            if normalized in aliases:
+                return section
+
+        return self._match_heading_fallback(line, normalized)
+
+    def split_sections(self, raw_text: str) -> Dict[str, List[str]]:
+        """Group document text lines into configured sections."""
+        section_lines: Dict[str, List[str]] = {name: [] for name in self.target_sections}
+        current_section: Optional[str] = None
+
+        for line in raw_text.replace(FORM_FEED, "\n").splitlines():
+            heading = self.match_heading(line)
+            if heading:
+                current_section = heading
+                continue
+            if current_section in section_lines:
+                section_lines[current_section].append(line.rstrip())
+
+        return {
+            name: (
+                _parse_skills(lines)
+                if name in self.skill_sections
+                else _parse_generic_entries(lines)
+            )
+            for name, lines in section_lines.items()
+        }
+
+    def parse(self, file_path: str) -> Dict[str, object]:
+        """Extract raw text, sections, hyperlinks, and tables from a PDF/DOCX file."""
+        raw_text = extract_raw_text(file_path)
+        sections = self.split_sections(raw_text)
+        hyperlinks = extract_hyperlinks(file_path, raw_text)
+        tables = extract_tables(file_path)
+        return {
+            "raw_text": raw_text,
+            "sections": sections,
+            "hyperlinks": hyperlinks,
+            "tables": tables,
+        }
+
+    @staticmethod
+    def write_text_output(
+        file_path: str,
+        text: str,
+        output_path: Optional[str] = None,
+    ) -> Path:
+        """Write extracted document text to UTF-8 file."""
+        target = Path(output_path) if output_path else Path(str(file_path) + ".txt")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(text.encode("utf-8"))
+        return target
