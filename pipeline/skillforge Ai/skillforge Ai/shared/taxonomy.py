@@ -19,7 +19,7 @@ BASE_ALIASES: Dict[str, str] = {
     "node.js": "nodejs",
 }
 
-CANONICAL_TAXONOMY_PATH = Path(__file__).resolve().parents[3] / "skill_taxonomy_500plus(1).json"
+CANONICAL_TAXONOMY_PATH = Path(__file__).resolve().parents[3] / "skill_taxonomy_universal.json"
 
 
 def norm_text(value: object) -> str:
@@ -125,7 +125,7 @@ class SkillTaxonomy:
             }
 
             all_terms.add(raw_canonical)
-            term_to_canonical.setdefault(raw_canonical, raw_canonical)
+            term_to_canonical[raw_canonical] = raw_canonical
             canonical_to_terms.setdefault(canonical, {canonical})
 
             for alias in entry.get("aliases", []) or []:
@@ -214,6 +214,7 @@ class SkillTaxonomy:
         candidates.extend(
             [
                 CANONICAL_TAXONOMY_PATH,
+                repo_root / "skill_taxonomy_universal.json",
                 repo_root / "skill_taxonomy_500plus(1).json",
                 root / "module2" / "skill_taxonomy_500plus(1).json",
             ]

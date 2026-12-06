@@ -76,7 +76,10 @@ def extract_matches(text: str, skills: Set[str], term_to_canonical: Dict[str, st
 
     token_spans = [
         (m.group(0), m.start(), m.end())
-        for m in re.finditer(r"[\w]+(?:[+#]+|(?:[.-][\w]+)+)?", text)
+        for m in re.finditer(
+            r"(?i:ci/cd|tcp/ip|ui/ux|pub/sub|ar/vr)|[\w]+(?:[+#]+|(?:[.-][\w]+)+)?",
+            text,
+        )
     ]
     if not token_spans:
         return matches

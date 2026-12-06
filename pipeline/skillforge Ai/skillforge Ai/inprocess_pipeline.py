@@ -14,7 +14,7 @@ from typing import Any, Dict, Iterable, Optional, Tuple
 SKILLFORGE_ROOT = Path(__file__).resolve().parent
 PIPELINE_DIR = SKILLFORGE_ROOT.parents[1]
 
-RESUME_TAXONOMY_PATH = PIPELINE_DIR / "skill_taxonomy_500plus(1).json"
+RESUME_TAXONOMY_PATH = PIPELINE_DIR / "skill_taxonomy_universal.json"
 JD_TAXONOMY_PATH = RESUME_TAXONOMY_PATH
 DATASET_V7_PATH = SKILLFORGE_ROOT / "module5" / "profession_mapping_engine_dataset_v7.json"
 RESOURCES_JSON_PATH = SKILLFORGE_ROOT / "module7" / "resources.json"

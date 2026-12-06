@@ -25,3 +25,7 @@ demo/cards/
 demo/clips/
 demo/raw_video/
 demo/preview_*.png
+
+# Downloaded external taxonomy datasets (built output is pipeline/skill_taxonomy_universal.json)
+data/esco/
+data/onet/

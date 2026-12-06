@@ -283,6 +283,19 @@ CUSTOM_EXPANSIONS: Dict[str, List[str]] = {
 }
 _SKILL_STORE: "SkillStore | None" = None
 _SKILL_STORE_LOCK = Lock()
+_REVERSE_ALIAS_INDEX: Dict[str, List[str]] | None = None
+
+
+def _get_alias_terms(canonical_skill: str) -> List[str]:
+    global _REVERSE_ALIAS_INDEX
+    if _REVERSE_ALIAS_INDEX is None:
+        index: Dict[str, List[str]] = {}
+        for alias, target in SKILL_ALIASES.items():
+            norm_target = normalize_skill_name(target)
+            if norm_target:
+                index.setdefault(norm_target, []).append(alias.replace(".", " ").replace("-", " "))
+        _REVERSE_ALIAS_INDEX = index
+    return _REVERSE_ALIAS_INDEX.get(canonical_skill, [])
 
 
 @dataclass(frozen=True)
@@ -350,11 +363,7 @@ def expand_skill(skill: str) -> str:
 
     category = get_skill_category(canonical_skill)
     tokens = canonical_skill.replace(".", " ").replace("-", " ").split()
-    alias_terms = [
-        alias.replace(".", " ").replace("-", " ")
-        for alias, target in SKILL_ALIASES.items()
-        if normalize_skill_name(target) == canonical_skill
-    ]
+    alias_terms = _get_alias_terms(canonical_skill)
 
     if category == "programming_data":
         descriptors = ["development", "implementation", "backend", "data workflows", "engineering"]
@@ -370,13 +379,13 @@ def expand_skill(skill: str) -> str:
     return " ".join(_dedupe_preserve_order(expansion_parts))
 
 
-def build_skill_variants(skill: str) -> List[str]:
+def build_skill_variants(skill: str, expansion: str | None = None) -> List[str]:
     """Create multiple semantic variants for a skill."""
     canonical_skill = normalize_skill_name(skill)
     if canonical_skill in CUSTOM_EXPANSIONS:
         return _dedupe_preserve_order(CUSTOM_EXPANSIONS[canonical_skill])
 
-    expansion = expand_skill(canonical_skill)
+    expansion = expansion if expansion is not None else expand_skill(canonical_skill)
     category = get_skill_category(canonical_skill)
 
     if category == "programming_data":
@@ -423,8 +432,9 @@ def build_skill_store(skills: Sequence[str]) -> SkillStore:
     variants_by_skill: Dict[str, List[str]] = {}
 
     for skill in canonical_skills:
-        expansions[skill] = expand_skill(skill)
-        variants_by_skill[skill] = build_skill_variants(skill)
+        exp = expand_skill(skill)
+        expansions[skill] = exp
+        variants_by_skill[skill] = build_skill_variants(skill, expansion=exp)
 
     digest = _compute_store_digest(canonical_skills)
     cache_path = _skill_store_cache_path(digest)
@@ -579,9 +589,14 @@ def match_semantic_skills(
         candidate_indices = np.argpartition(row, -top_k)[-top_k:]
         ranked_indices = candidate_indices[np.argsort(row[candidate_indices])[::-1]]
 
-        for skill_index in ranked_indices:
+        top_score = float(row[ranked_indices[0]]) if ranked_indices.size else 0.0
+        for rank_pos, skill_index in enumerate(ranked_indices):
             score = float(row[skill_index])
-            if score < float(skill_store.thresholds[skill_index]):
+            base_threshold = float(skill_store.thresholds[skill_index])
+            effective_threshold = max(base_threshold, 0.74) if base_threshold >= 0.64 else base_threshold
+            if score < effective_threshold:
+                continue
+            if rank_pos > 0 and top_score >= 0.85 and score < 0.82:
                 continue
             best_scores[skill_index] = max(best_scores[skill_index], score)
             match_counts[skill_index] += 1

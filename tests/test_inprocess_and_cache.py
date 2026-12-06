@@ -144,8 +144,8 @@ def test_shared_canonical_taxonomy_and_singleton_model() -> None:
 
     assert inproc.RESUME_TAXONOMY_PATH == inproc.JD_TAXONOMY_PATH
     taxonomy_data = json.loads(inproc.RESUME_TAXONOMY_PATH.read_text(encoding="utf-8"))
-    assert len(taxonomy_data["skills"]) == 1575
-    assert len(inproc.RESUME_SKILLS) == 1564
+    assert len(taxonomy_data["skills"]) >= 20000
+    assert len(inproc.RESUME_SKILLS) >= 20000
     assert inproc.get_resume_skill_store is inproc.get_jd_skill_store
     assert m2_emb is sh_emb
     assert m2_sm is sh_sm
