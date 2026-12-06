@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { apiClient } from '../utils/apiClient'
 
 const ACCEPTED_TYPES = '.pdf,.docx'
 
@@ -35,16 +36,48 @@ const QUICK_SKILL_CHIPS = [
   'Linux',
 ]
 
-const CAREER_GOALS = [
-  'Not sure — Discover Career Paths',
-  'AI Engineer',
-  'Full Stack Developer',
-  'Data Scientist',
-  'Backend Developer',
-  'DevOps Engineer',
-  'Frontend Developer',
-  'Security Analyst',
-]
+const DEFAULT_CAREER_GOAL = 'Not sure — Discover Career Paths'
+
+const FALLBACK_GROUPED_ROLES = {
+  'Software & AI/ML': [
+    'AI Engineer',
+    'Full Stack Developer',
+    'Data Scientist',
+    'Backend Engineer',
+    'DevOps Engineer',
+    'Frontend Developer',
+    'Security Analyst',
+  ],
+  'Accountancy & Finance': [
+    'Chartered Accountant',
+    'Accountants and Auditors',
+    'Financial Analysts',
+    'Investment Banking & Valuation Analyst',
+    'Financial Risk Specialists',
+  ],
+  'Management & Strategy': [
+    'Management Analysts',
+    'Product Manager',
+    'Marketing Managers',
+    'Human Resources Managers',
+    'Supply Chain Manager',
+  ],
+  'Core Engineering & Architecture': [
+    'Mechanical Design Engineer',
+    'Structural Design Engineer',
+    'Electrical Design Engineer',
+    'Electronics & VLSI Engineer',
+    'Chemical Process Engineer',
+    'Aerospace Systems Engineer',
+    'Architects',
+  ],
+  'Arts, Media & Law': [
+    'Graphic Designers',
+    'Film and Video Editors',
+    'Special Effects Artists and Animators',
+    'Lawyers',
+  ],
+}
 
 const EXPERIENCE_LEVELS = ['Beginner', 'Intermediate', 'Advanced']
 
@@ -71,10 +104,31 @@ function UploadCard({ onAnalyze, onAnalyzeProfile, isLoading }) {
   const [selectedInterests, setSelectedInterests] = useState([])
   const [customInterests, setCustomInterests] = useState('')
   const [skillsText, setSkillsText] = useState('')
-  const [careerGoal, setCareerGoal] = useState(CAREER_GOALS[0])
+  const [careerGoal, setCareerGoal] = useState(DEFAULT_CAREER_GOAL)
+  const [groupedRoles, setGroupedRoles] = useState(FALLBACK_GROUPED_ROLES)
+  const [roleFilter, setRoleFilter] = useState('')
   const [experienceLevel, setExperienceLevel] = useState('Beginner')
   const [hoursPerWeek, setHoursPerWeek] = useState(10)
   const [targetWeeks, setTargetWeeks] = useState(12)
+
+  useEffect(() => {
+    let active = true
+    const controller = new AbortController()
+    apiClient
+      .fetchRoles({ signal: controller.signal })
+      .then((payload) => {
+        if (active && payload?.grouped && Object.keys(payload.grouped).length > 0) {
+          setGroupedRoles(payload.grouped)
+        }
+      })
+      .catch(() => {
+        // Keep multi-domain fallback roles in offline / Vercel Demo Mode
+      })
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [])
 
   const onFilePicked = (file, type) => {
     if (!file) return
@@ -388,17 +442,40 @@ function UploadCard({ onAnalyze, onAnalyzeProfile, isLoading }) {
           <div className="profile-grid-two">
             <div className="profile-field">
               <label htmlFor="profile-career-goal">Career Goal</label>
+              <input
+                type="search"
+                className="profile-input"
+                placeholder="Filter roles (e.g. Chartered Accountant, Mechanical, AI)..."
+                aria-label="Filter career roles"
+                value={roleFilter}
+                onChange={(event) => setRoleFilter(event.target.value)}
+                style={{ marginBottom: '0.4rem' }}
+              />
               <select
                 id="profile-career-goal"
                 className="profile-select"
                 value={careerGoal}
                 onChange={(event) => setCareerGoal(event.target.value)}
               >
-                {CAREER_GOALS.map((goal) => (
-                  <option key={goal} value={goal}>
-                    {goal}
-                  </option>
-                ))}
+                <option value={DEFAULT_CAREER_GOAL}>{DEFAULT_CAREER_GOAL}</option>
+                {Object.entries(groupedRoles).map(([domain, domainRoles]) => {
+                  const q = roleFilter.trim().toLowerCase()
+                  const filtered = q
+                    ? domainRoles.filter(
+                        (r) => r.toLowerCase().includes(q) || domain.toLowerCase().includes(q),
+                      )
+                    : domainRoles
+                  if (!filtered.length) return null
+                  return (
+                    <optgroup key={domain} label={domain}>
+                      {filtered.map((goal) => (
+                        <option key={`${domain}-${goal}`} value={goal}>
+                          {goal}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )
+                })}
               </select>
             </div>
 

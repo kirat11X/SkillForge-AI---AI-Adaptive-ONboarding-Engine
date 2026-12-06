@@ -58,6 +58,14 @@ export class SkillForgeApiClient {
     return response.json()
   }
 
+  async fetchRoles({ signal } = {}) {
+    const response = await fetch(`${this.baseUrl}/roles`, { method: 'GET', signal })
+    if (!response.ok) {
+      throw new Error(`Roles fetch failed (HTTP ${response.status})`)
+    }
+    return response.json()
+  }
+
   async analyzeResume({
     resumeFile,
     jdFile,

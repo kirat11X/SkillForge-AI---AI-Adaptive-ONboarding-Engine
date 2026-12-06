@@ -7,7 +7,7 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Set
+from typing import Any, Dict, List, Mapping, Optional, Set, Tuple
 
 
 MODULE5_DIR = Path(__file__).resolve().parent
@@ -28,6 +28,7 @@ from shared.utils import (  # noqa: E402
 DEFAULT_RESUME_JSON = REPO_ROOT / "output" / "resume" / "module_2" / "Module_2_combined.json"
 DEFAULT_DATASET_JSON = MODULE5_DIR / "profession_mapping_engine_dataset_v7.json"
 DEFAULT_OUTPUT_JSON = REPO_ROOT / "output" / "module_5" / "profession_mapping_output.json"
+_COMPILED_DATASET_CACHE: Dict[Tuple[int, int, int], Dict[str, Any]] = {}
 
 
 def _parse_args() -> argparse.Namespace:
@@ -745,7 +746,14 @@ def _build_reason(
     return " ".join(part for part in reason_parts if part).strip()
 
 
-def build_profession_mapping(resume_data: Mapping[str, Any], dataset: Mapping[str, Any]) -> Dict[str, Any]:
+def _get_compiled_dataset_index(dataset: Mapping[str, Any]) -> Dict[str, Any]:
+    roles = dataset.get("roles", {})
+    raw_universe = dataset.get("skill_universe", [])
+    cache_key = (id(dataset), len(roles) if isinstance(roles, Mapping) else 0, len(raw_universe) if isinstance(raw_universe, list) else 0)
+    cached = _COMPILED_DATASET_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
     resolver = _build_skill_resolver(dataset)
     validation = validate_dataset(dataset, resolver)
     if not validation["is_valid"]:
@@ -753,16 +761,64 @@ def build_profession_mapping(resume_data: Mapping[str, Any], dataset: Mapping[st
 
     mapping_policy = dataset.get("mapping_policy", {})
     scoring_policy = dataset.get("scoring", {})
-    role_bias_policy = dataset.get("role_bias_policy", {})
-    explanation_templates = dataset.get("explanation_templates", {})
     similarity_policy = scoring_policy.get("similarity_policy", {}) if isinstance(scoring_policy, dict) else {}
     skill_metadata = dataset.get("skill_metadata", {}) if isinstance(dataset.get("skill_metadata"), dict) else {}
+    use_skill_idf = bool(mapping_policy.get("use_skill_idf", True))
+    skill_idf = _build_skill_idf(roles, resolver) if use_skill_idf else {}
+
+    weight_maps_by_category: Dict[str, Dict[str, float]] = {}
+    role_entries: Dict[str, Dict[str, Any]] = {}
+    for role_name, role_payload in roles.items():
+        if not isinstance(role_payload, dict):
+            continue
+        cat_key = "management" if _norm_text(role_payload.get("category")) == "management" else "technical"
+        if cat_key not in weight_maps_by_category:
+            sim_weights = _similarity_skill_weights(resolver, skill_metadata, {"category": cat_key}, similarity_policy)
+            weight_maps_by_category[cat_key] = {
+                skill: skill_idf.get(skill, 1.0) * sim_weights.get(skill, 1.0)
+                for skill in resolver.skill_universe
+            }
+        combined_weights = weight_maps_by_category[cat_key]
+        normalized_weights = _role_weights(role_payload, resolver)
+        role_vector = _build_dense_vector(resolver.skill_universe, normalized_weights, combined_weights)
+        role_entries[role_name] = {
+            "category_key": cat_key,
+            "normalized_weights": normalized_weights,
+            "role_vector": role_vector,
+            "role_norm": _vector_norm(role_vector),
+        }
+
+    compiled = {
+        "resolver": resolver,
+        "validation": validation,
+        "skill_idf": skill_idf,
+        "weight_maps_by_category": weight_maps_by_category,
+        "role_entries": role_entries,
+    }
+    if len(_COMPILED_DATASET_CACHE) > 8:
+        _COMPILED_DATASET_CACHE.clear()
+    _COMPILED_DATASET_CACHE[cache_key] = compiled
+    return compiled
+
+
+def build_profession_mapping(resume_data: Mapping[str, Any], dataset: Mapping[str, Any]) -> Dict[str, Any]:
+    compiled = _get_compiled_dataset_index(dataset)
+    resolver = compiled["resolver"]
+    validation = compiled["validation"]
+    weight_maps_by_category = compiled["weight_maps_by_category"]
+    role_entries = compiled["role_entries"]
+
+    mapping_policy = dataset.get("mapping_policy", {})
+    role_bias_policy = dataset.get("role_bias_policy", {})
+    explanation_templates = dataset.get("explanation_templates", {})
 
     normalized_candidate = normalize_resume_skills(resume_data, resolver, mapping_policy)
     candidate_scores = normalized_candidate["scores"]
     roles = dataset.get("roles", {})
-    use_skill_idf = bool(mapping_policy.get("use_skill_idf", True))
-    skill_idf = _build_skill_idf(roles, resolver) if use_skill_idf else {}
+    candidate_vectors: Dict[str, Tuple[List[float], float]] = {}
+    for cat_key, combined_weights in weight_maps_by_category.items():
+        vec = _build_dense_vector(resolver.skill_universe, candidate_scores, combined_weights)
+        candidate_vectors[cat_key] = (vec, _vector_norm(vec))
 
     epsilon = max(_as_float(mapping_policy.get("epsilon"), default=1e-9), 1e-12)
     top_k = max(int(_as_float(mapping_policy.get("top_k"), default=3)), 1)
@@ -827,25 +883,11 @@ def build_profession_mapping(resume_data: Mapping[str, Any], dataset: Mapping[st
         if not isinstance(role_payload, dict):
             continue
 
-        normalized_weights = _role_weights(role_payload, resolver)
-        similarity_skill_weights = _similarity_skill_weights(
-            resolver,
-            skill_metadata,
-            role_payload,
-            similarity_policy,
-        )
-        candidate_vector = _build_dense_vector(
-            resolver.skill_universe,
-            candidate_scores,
-            {skill: skill_idf.get(skill, 1.0) * similarity_skill_weights.get(skill, 1.0) for skill in resolver.skill_universe},
-        )
-        candidate_norm = _vector_norm(candidate_vector)
-        role_vector = _build_dense_vector(
-            resolver.skill_universe,
-            normalized_weights,
-            {skill: skill_idf.get(skill, 1.0) * similarity_skill_weights.get(skill, 1.0) for skill in resolver.skill_universe},
-        )
-        role_norm = _vector_norm(role_vector)
+        entry = role_entries[role_name]
+        normalized_weights = entry["normalized_weights"]
+        candidate_vector, candidate_norm = candidate_vectors[entry["category_key"]]
+        role_vector = entry["role_vector"]
+        role_norm = entry["role_norm"]
         base_similarity = _cosine_similarity(candidate_vector, role_vector, candidate_norm, role_norm, epsilon)
 
         level_bias = _level_bias_for_role(role_payload, mapping_policy, role_bias_policy) if use_level_bias else 1.0

@@ -219,6 +219,26 @@ def _synthesize_jd_text(target_role: str, experience_level: str) -> str:
     return _DEFAULT_SYNTHESIZER.synthesize_jd_text(target_role, experience_level)
 
 
+@router.get("/roles")
+def list_roles() -> dict[str, Any]:
+    """Return all supported career roles grouped by domain."""
+    roles = _load_roles_dataset()
+    items: list[dict[str, str]] = []
+    grouped: dict[str, list[str]] = {}
+    for role_name, role_data in roles.items():
+        domain = str((role_data or {}).get("family") or "General").strip() or "General"
+        items.append({"role": role_name, "domain": domain})
+        grouped.setdefault(domain, []).append(role_name)
+    items.sort(key=lambda entry: (entry["domain"], entry["role"]))
+    for domain in grouped:
+        grouped[domain].sort()
+    return {
+        "total": len(items),
+        "roles": items,
+        "grouped": dict(sorted(grouped.items())),
+    }
+
+
 @router.post("/analyze-profile")
 def analyze_profile(payload: ProfileAnalyzeRequest) -> dict[str, Any]:
     """Run career analysis using onboarding profile fields instead of a PDF resume."""
