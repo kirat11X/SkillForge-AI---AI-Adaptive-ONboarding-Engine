@@ -41,6 +41,52 @@ FALLBACK_METADATA_ENRICHMENTS: Dict[str, Dict[str, str]] = {
 }
 
 FALLBACK_BUCKET_RULES: Dict[str, Set[str]] = {
+    "accountancy": {
+        "accounting", "accountancy", "audit", "ifrs", "gaap", "ind as", "gst", "tds",
+        "tally", "quickbooks", "zoho books", "xero", "netsuite", "sap fico",
+        "general ledger", "reconciliation", "sox", "tax", "bookkeeping", "invoicing",
+    },
+    "finance": {
+        "financial modeling", "discounted cash flow", "dcf", "valuation", "mergers",
+        "acquisitions", "fp&a", "equity research", "credit risk", "market risk",
+        "basel", "bloomberg", "capital iq", "econometrics", "fixed income",
+        "derivatives", "portfolio", "working capital", "treasury", "banking", "aml",
+    },
+    "mechanical_engineering": {
+        "solidworks", "ansys", "catia", "creo", "siemens nx", "autocad", "fusion 360",
+        "finite element", "fea", "cfd", "fluid dynamics", "thermodynamics", "gd&t",
+        "fmea", "hvac", "aerodynamics", "propulsion", "flight control", "composite",
+        "additive manufacturing", "injection molding", "sheet metal", "kaizen",
+    },
+    "civil_engineering": {
+        "structural analysis", "reinforced concrete", "revit", "etabs", "staad",
+        "sap2000", "navisworks", "bim", "building information modeling",
+        "primavera", "quantity surveying", "bill of quantities", "earthquake",
+        "geotechnical", "wastewater", "stormwater", "pavement", "civil 3d",
+    },
+    "electrical_electronics": {
+        "power system", "etap", "simulink", "pscad", "powerfactory", "high voltage",
+        "plc", "scada", "pid control", "verilog", "systemverilog", "uvm", "vlsi",
+        "rtl", "static timing", "cadence", "synopsys", "vivado", "fpga", "pcb",
+        "altium", "ltspice", "analog circuit", "digital signal processing", "5g",
+    },
+    "chemical_biotech": {
+        "aspen plus", "hysys", "hazop", "process flow diagram", "p&id",
+        "mass transfer", "distillation", "chemical reaction", "gmp", "cgmp",
+        "bioinformatics", "pcr", "crispr", "hplc", "bioprocess", "clinical trials",
+    },
+    "arts_design_media": {
+        "graphic design", "typography", "branding", "digital illustration", "concept art",
+        "animation", "visual effects", "vfx", "video editing", "color grading",
+        "davinci resolve", "cinematography", "screenwriting", "sound design",
+        "music production", "photography", "fashion design", "interior design",
+        "architectural design", "industrial design", "editorial writing", "creative writing",
+    },
+    "law_policy": {
+        "corporate law", "intellectual property", "litigation", "contract management",
+        "contract drafting", "legal research", "arbitration", "public policy",
+        "patent", "regulatory compliance",
+    },
     "cloud": {"aws", "azure", "gcp", "cloud", "terraform"},
     "devops": {"docker", "kubernetes", "ci/cd", "devops", "airflow", "monitoring", "mlops"},
     "data": {
@@ -59,7 +105,249 @@ FALLBACK_BUCKET_RULES: Dict[str, Set[str]] = {
     "backend": {"api", "backend", "django", "flask", "fastapi", "database"},
     "frontend": {"html", "css", "javascript", "react", "frontend", "ui"},
     "security": {"security", "owasp", "siem", "threat"},
-    "management": {"agile", "stakeholder", "communication", "documentation", "planning", "roadmap"},
+    "management": {
+        "agile", "stakeholder", "communication", "documentation", "planning",
+        "roadmap", "management consulting", "corporate strategy", "p&l",
+        "brand management", "performance marketing", "go to market",
+        "human resource", "talent acquisition", "hris", "supply chain",
+        "demand planning", "s&op", "lean six sigma",
+    },
+}
+
+TAXONOMY_CATEGORY_TO_BUCKET: Dict[str, str] = {
+    "accountancy": "accountancy",
+    "commerce & finance": "finance",
+    "mechanical engineering": "mechanical_engineering",
+    "aerospace engineering": "mechanical_engineering",
+    "industrial engineering": "mechanical_engineering",
+    "metallurgical engineering": "mechanical_engineering",
+    "civil engineering": "civil_engineering",
+    "environmental engineering": "civil_engineering",
+    "electrical engineering": "electrical_electronics",
+    "electronics and communication engineering": "electrical_electronics",
+    "instrumentation engineering": "electrical_electronics",
+    "chemical engineering": "chemical_biotech",
+    "biotechnology": "chemical_biotech",
+    "arts & humanities": "arts_design_media",
+    "law & legal": "law_policy",
+    "management": "management",
+}
+
+DOMAIN_FALLBACK_RESOURCES: Dict[str, List[Dict[str, Any]]] = {
+    "accountancy": [
+        {
+            "title": "IFRS Foundation Learning & Standards",
+            "type": "reference",
+            "level": "beginner",
+            "platform": "IFRS Foundation",
+            "url": "https://www.ifrs.org/issued-standards/list-of-standards/",
+            "duration": "Self-paced",
+            "free": True,
+        },
+        {
+            "title": "AccountingCoach Free Accounting & Bookkeeping Courses",
+            "type": "course",
+            "level": "beginner",
+            "platform": "AccountingCoach",
+            "url": "https://www.accountingcoach.com/accounting-basics/explanation",
+            "duration": "4-6 hrs",
+            "free": True,
+        },
+        {
+            "title": "Corporate Finance Institute — Accounting & Audit Track",
+            "type": "course",
+            "level": "intermediate",
+            "platform": "CFI",
+            "url": "https://corporatefinanceinstitute.com/resources/accounting/",
+            "duration": "6-8 hrs",
+            "free": True,
+        },
+    ],
+    "finance": [
+        {
+            "title": "NYU Stern Valuation & Corporate Finance (Aswath Damodaran)",
+            "type": "course",
+            "level": "intermediate",
+            "platform": "NYU Stern",
+            "url": "https://pages.stern.nyu.edu/~adamodar/",
+            "duration": "12-16 hrs",
+            "free": True,
+        },
+        {
+            "title": "Khan Academy Finance & Capital Markets",
+            "type": "course",
+            "level": "beginner",
+            "platform": "Khan Academy",
+            "url": "https://www.khanacademy.org/economics-finance-domain/core-finance",
+            "duration": "6-10 hrs",
+            "free": True,
+        },
+        {
+            "title": "Corporate Finance Institute — Financial Modeling & Valuation",
+            "type": "tutorial",
+            "level": "intermediate",
+            "platform": "CFI",
+            "url": "https://corporatefinanceinstitute.com/resources/financial-modeling/",
+            "duration": "5-8 hrs",
+            "free": True,
+        },
+    ],
+    "mechanical_engineering": [
+        {
+            "title": "MIT OpenCourseWare — Mechanical Engineering",
+            "type": "course",
+            "level": "intermediate",
+            "platform": "MIT OCW",
+            "url": "https://ocw.mit.edu/courses/mechanical-engineering/",
+            "duration": "Self-paced",
+            "free": True,
+        },
+        {
+            "title": "ANSYS Innovation Courses (FEA, CFD & Simulation)",
+            "type": "course",
+            "level": "intermediate",
+            "platform": "ANSYS",
+            "url": "https://courses.ansys.com/",
+            "duration": "4-8 hrs",
+            "free": True,
+        },
+        {
+            "title": "SolidWorks Official Tutorials & CAD Fundamentals",
+            "type": "tutorial",
+            "level": "beginner",
+            "platform": "SolidWorks",
+            "url": "https://my.solidworks.com/training",
+            "duration": "4-6 hrs",
+            "free": True,
+        },
+    ],
+    "civil_engineering": [
+        {
+            "title": "MIT OpenCourseWare — Civil & Environmental Engineering",
+            "type": "course",
+            "level": "intermediate",
+            "platform": "MIT OCW",
+            "url": "https://ocw.mit.edu/courses/civil-and-environmental-engineering/",
+            "duration": "Self-paced",
+            "free": True,
+        },
+        {
+            "title": "Autodesk Revit & BIM Official Learning Paths",
+            "type": "tutorial",
+            "level": "beginner",
+            "platform": "Autodesk",
+            "url": "https://www.autodesk.com/learn",
+            "duration": "5-8 hrs",
+            "free": True,
+        },
+        {
+            "title": "NPTEL Civil & Structural Engineering Lectures",
+            "type": "course",
+            "level": "intermediate",
+            "platform": "NPTEL",
+            "url": "https://nptel.ac.in/courses",
+            "duration": "10-15 hrs",
+            "free": True,
+        },
+    ],
+    "electrical_electronics": [
+        {
+            "title": "MIT OpenCourseWare — Electrical Engineering & Computer Science",
+            "type": "course",
+            "level": "intermediate",
+            "platform": "MIT OCW",
+            "url": "https://ocw.mit.edu/courses/electrical-engineering-and-computer-science/",
+            "duration": "Self-paced",
+            "free": True,
+        },
+        {
+            "title": "MathWorks MATLAB & Simulink Onramp",
+            "type": "practice",
+            "level": "beginner",
+            "platform": "MathWorks",
+            "url": "https://matlabacademy.mathworks.com/",
+            "duration": "2-4 hrs",
+            "free": True,
+        },
+        {
+            "title": "All About Circuits — Electronics & Embedded Textbooks",
+            "type": "reference",
+            "level": "beginner",
+            "platform": "All About Circuits",
+            "url": "https://www.allaboutcircuits.com/textbook/",
+            "duration": "Self-paced",
+            "free": True,
+        },
+    ],
+    "chemical_biotech": [
+        {
+            "title": "LearnChemE — Chemical Engineering Screencasts & Simulations",
+            "type": "course",
+            "level": "intermediate",
+            "platform": "CU Boulder LearnChemE",
+            "url": "https://learncheme.com/",
+            "duration": "Self-paced",
+            "free": True,
+        },
+        {
+            "title": "MIT OpenCourseWare — Chemical Engineering",
+            "type": "course",
+            "level": "intermediate",
+            "platform": "MIT OCW",
+            "url": "https://ocw.mit.edu/courses/chemical-engineering/",
+            "duration": "Self-paced",
+            "free": True,
+        },
+    ],
+    "arts_design_media": [
+        {
+            "title": "Blackmagic Design DaVinci Resolve Official Training",
+            "type": "course",
+            "level": "beginner",
+            "platform": "Blackmagic Design",
+            "url": "https://www.blackmagicdesign.com/products/davinciresolve/training",
+            "duration": "4-8 hrs",
+            "free": True,
+        },
+        {
+            "title": "Blender Foundation Official Tutorials & Documentation",
+            "type": "tutorial",
+            "level": "beginner",
+            "platform": "Blender Foundation",
+            "url": "https://www.blender.org/support/tutorials/",
+            "duration": "4-6 hrs",
+            "free": True,
+        },
+        {
+            "title": "Adobe Learn — Creative Design, Typography & Motion",
+            "type": "tutorial",
+            "level": "beginner",
+            "platform": "Adobe",
+            "url": "https://helpx.adobe.com/support.html",
+            "duration": "3-5 hrs",
+            "free": True,
+        },
+    ],
+    "law_policy": [
+        {
+            "title": "Cornell Law School Legal Information Institute (LII)",
+            "type": "reference",
+            "level": "beginner",
+            "platform": "Cornell LII",
+            "url": "https://www.law.cornell.edu/",
+            "duration": "Self-paced",
+            "free": True,
+        },
+        {
+            "title": "MIT OpenCourseWare — Law, Policy & Governance",
+            "type": "course",
+            "level": "intermediate",
+            "platform": "MIT OCW",
+            "url": "https://ocw.mit.edu/search/?q=law",
+            "duration": "Self-paced",
+            "free": True,
+        },
+    ],
 }
 
 
@@ -111,12 +399,23 @@ class ResourceCatalog:
         for bucket, keywords in FALLBACK_BUCKET_RULES.items():
             if any(keyword in normalized for keyword in keywords):
                 return bucket
+        try:
+            from shared.taxonomy import get_taxonomy
+
+            tax = get_taxonomy()
+            canonical = tax.normalize(normalized)
+            meta = tax.skill_meta.get(canonical) or tax.skill_meta.get(normalized) or {}
+            tax_cat = self.normalize_key(meta.get("taxonomy_category"))
+            if tax_cat in TAXONOMY_CATEGORY_TO_BUCKET:
+                return TAXONOMY_CATEGORY_TO_BUCKET[tax_cat]
+        except Exception:
+            pass
         return "technical"
 
     def fallback_resources_with_bucket(self, skill: str) -> Tuple[str, List[Dict[str, Any]]]:
         """Return ``(bucket_name, fallback_resource_list)`` for a skill."""
         bucket = self.fallback_bucket_for_skill(skill)
-        resources = self.resource_fallbacks.get(bucket, [])
+        resources = self.resource_fallbacks.get(bucket) or DOMAIN_FALLBACK_RESOURCES.get(bucket) or []
         if not isinstance(resources, list) or not resources:
             bucket = "technical"
             resources = self.resource_fallbacks.get("technical", [])

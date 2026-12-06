@@ -14,10 +14,13 @@ for path in (PIPELINE_SRC, WEBSITE_DIR):
         sys.path.insert(0, str(path))
 
 from backend.main import app  # noqa: E402
+from backend.utils.parser import build_interview_prep  # noqa: E402
 from module4 import gapengine  # noqa: E402
 from module5 import profession_mapper  # noqa: E402
 from module6 import graph_info  # noqa: E402
 from module6.pckp_optimizer import optimize_roadmap_pckp  # noqa: E402
+from module7.project_recommender import ProjectRecommender  # noqa: E402
+from shared.resource_catalog import ResourceCatalog  # noqa: E402
 
 
 DATASET_PATH = PIPELINE_SRC / "module5" / "profession_mapping_engine_dataset_v7.json"
@@ -162,3 +165,78 @@ def test_roles_endpoint_returns_grouped_multidomain_catalog() -> None:
     grouped = payload["grouped"]
     assert "Accountancy & Tax" in grouped
     assert "Chartered Accountant" in grouped["Accountancy & Tax"]
+
+
+def test_multidomain_module7_resources_projects_and_interview_prep() -> None:
+    dataset = _load_dataset()
+    catalog = ResourceCatalog(
+        alias_map=dataset.get("alias_map"),
+        resource_fallbacks=dataset.get("resource_fallbacks"),
+    )
+    recommender = ProjectRecommender()
+
+    cases = [
+        (
+            "Chartered Accountant",
+            ["ifrs", "statutory audit", "gst compliance"],
+            ["financial accounting"],
+            "accountancy",
+            "Accountancy & Tax",
+        ),
+        (
+            "Mechanical Design Engineer",
+            ["ansys", "finite element analysis", "thermodynamics"],
+            ["solidworks"],
+            "mechanical_engineering",
+            "Mechanical Engineering",
+        ),
+        (
+            "Civil Engineer",
+            ["structural analysis", "etabs", "revit"],
+            ["autocad"],
+            "civil_engineering",
+            "Civil Engineering",
+        ),
+        (
+            "Financial Analysts",
+            ["financial modeling", "discounted cash flow", "company valuation"],
+            ["financial accounting"],
+            "finance",
+            "Commerce & Finance",
+        ),
+        (
+            "Film and Video Editors",
+            ["video editing", "color grading", "davinci resolve"],
+            ["graphic design"],
+            "arts_design_media",
+            "Arts, Design & Media",
+        ),
+    ]
+
+    for role, gap_skills, known_skills, expected_bucket, _ in cases:
+        # 1. ResourceCatalog routes to non-tech domain fallback bucket with real URLs
+        bucket, res_list = catalog.fallback_resources_with_bucket(gap_skills[0])
+        assert bucket == expected_bucket, f"{role}: expected bucket {expected_bucket}, got {bucket}"
+        assert len(res_list) >= 2
+        assert all(str(r.get("url", "")).startswith("https://") for r in res_list)
+
+        # 2. ProjectRecommender returns domain-matched projects (never unrelated software)
+        projects = recommender.recommend(
+            gap_skills=gap_skills,
+            known_skills=known_skills,
+            target_role=role,
+            candidate_level="intermediate",
+            limit=3,
+        )
+        assert len(projects) >= 1
+        assert any(set(p["matchedGapSkills"]) & set(gap_skills) for p in projects)
+
+        # 3. InterviewPrepGenerator returns curated non-generic questions
+        prep = build_interview_prep(
+            [{"name": sk, "gapScore": 5.0, "level": "Critical Gap"} for sk in gap_skills],
+            target_role=role,
+        )
+        questions = prep["practiceQuestions"]
+        assert len(questions) >= 3
+        assert any(q["skill"].lower() in set(gap_skills) for q in questions)
+        assert not any("core architecture and common failure modes" in q["question"] for q in questions)

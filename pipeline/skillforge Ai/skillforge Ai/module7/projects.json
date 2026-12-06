@@ -613,6 +613,390 @@
         "Threat model & zero-trust architecture whitepaper"
       ],
       "portfolioImpact": "Signals advanced infrastructure security expertise in cryptography, PKI, and zero-trust architecture."
+    },
+    {
+      "id": "proj-acc-01",
+      "title": "Monthly Close & Ind AS / IFRS Financial Statement Pack",
+      "domain": "Accountancy & Tax",
+      "difficulty": "Intermediate",
+      "estimatedHours": 20,
+      "targetRoles": ["Chartered Accountant", "Accountants and Auditors"],
+      "requiredSkills": ["financial accounting", "financial reporting", "ifrs", "ind as", "bank reconciliation"],
+      "summary": "Prepare a full month-end close workbook, trial balance adjustments, and IFRS/Ind AS compliant Balance Sheet, P&L, and Cash Flow statement.",
+      "deliverables": [
+        "Trial balance adjustment journal entries and bank reconciliation schedule",
+        "IFRS / Ind AS formatted Balance Sheet, Income Statement, and Cash Flow notes",
+        "Disclosure checklist highlighting key standard compliance checks"
+      ],
+      "portfolioImpact": "Proves hands-on readiness for statutory financial reporting and enterprise month-end close cycles."
+    },
+    {
+      "id": "proj-acc-02",
+      "title": "GST & TDS Compliance Reconciliation Workbook",
+      "domain": "Accountancy & Tax",
+      "difficulty": "Beginner",
+      "estimatedHours": 14,
+      "targetRoles": ["Chartered Accountant", "Accountants and Auditors"],
+      "requiredSkills": ["gst compliance", "tds compliance", "financial accounting", "tally prime", "taxation"],
+      "summary": "Build an automated GSTR-2B vs. purchase register reconciliation and TDS deduction tracker with exception flagging.",
+      "deliverables": [
+        "GSTR-2B vs. books ITC mismatch reconciliation template",
+        "Section-wise TDS deduction and challan due-date tracker",
+        "Summary compliance memo with corrective journal entries"
+      ],
+      "portfolioImpact": "Demonstrates practical Indian indirect and direct tax compliance accuracy."
+    },
+    {
+      "id": "proj-acc-03",
+      "title": "Internal Control & SOX Audit Sampling Program",
+      "domain": "Accountancy & Tax",
+      "difficulty": "Advanced",
+      "estimatedHours": 28,
+      "targetRoles": ["Chartered Accountant", "Accountants and Auditors"],
+      "requiredSkills": ["statutory audit", "internal audit", "sox compliance", "financial reporting", "us gaap"],
+      "summary": "Design a risk-based internal audit program, control matrix (RCM), and statistical sampling workpaper for Procure-to-Pay and Order-to-Cash.",
+      "deliverables": [
+        "Risk and Control Matrix (RCM) covering key financial assertions",
+        "Audit sampling workpapers with exception testing and root-cause notes",
+        "Executive audit committee remediation summary"
+      ],
+      "portfolioImpact": "Signals Big-4 / enterprise audit rigor across internal controls and SOX testing."
+    },
+    {
+      "id": "proj-acc-04",
+      "title": "Tally / ERP General Ledger Migration & Variance Audit",
+      "domain": "Accountancy & Tax",
+      "difficulty": "Intermediate",
+      "estimatedHours": 18,
+      "targetRoles": ["Chartered Accountant", "Accountants and Auditors"],
+      "requiredSkills": ["tally prime", "sap fico", "general ledger", "bank reconciliation", "quickbooks"],
+      "summary": "Execute a chart-of-accounts mapping, opening balance migration, and automated variance reconciliation between legacy books and ERP.",
+      "deliverables": [
+        "Mapped Chart of Accounts (CoA) and opening balance tie-out",
+        "Automated ledger variance report with ageing analysis",
+        "SOP checklist for post-migration ledger controls"
+      ],
+      "portfolioImpact": "Shows practical ERP accounting fluency across Tally Prime, QuickBooks, and SAP FICO."
+    },
+    {
+      "id": "proj-fin-01",
+      "title": "3-Statement Financial Model & DCF Valuation",
+      "domain": "Commerce & Finance",
+      "difficulty": "Intermediate",
+      "estimatedHours": 24,
+      "targetRoles": ["Financial Analysts", "Investment Banking & Valuation Analyst"],
+      "requiredSkills": ["financial modeling", "discounted cash flow", "company valuation", "financial reporting"],
+      "summary": "Construct a dynamic 5-year 3-statement model with WACC calculation, DCF valuation, and sensitivity tables for a listed company.",
+      "deliverables": [
+        "Linked Income Statement, Balance Sheet, and Cash Flow model",
+        "WACC, terminal value, and 2D sensitivity matrix (WACC vs. terminal growth)",
+        "1-page investment thesis summary"
+      ],
+      "portfolioImpact": "Core deliverable expected in investment banking, equity research, and corporate finance interviews."
+    },
+    {
+      "id": "proj-fin-02",
+      "title": "Equity Research Initiation Report",
+      "domain": "Commerce & Finance",
+      "difficulty": "Advanced",
+      "estimatedHours": 30,
+      "targetRoles": ["Investment Banking & Valuation Analyst", "Financial Analysts"],
+      "requiredSkills": ["equity research", "company valuation", "financial modeling", "bloomberg terminal", "capital iq"],
+      "summary": "Author an institutional-grade equity research report combining industry competitive analysis, comparable multiples, and DCF price target.",
+      "deliverables": [
+        "Trading comps and precedent transactions benchmarking table",
+        "Bull/Base/Bear scenario drivers and revenue build",
+        "Structured 6-page equity research initiation PDF"
+      ],
+      "portfolioImpact": "Demonstrates institutional valuation judgment and clear investment communication."
+    },
+    {
+      "id": "proj-fin-03",
+      "title": "Credit Risk Scoring & Basel III Stress Test",
+      "domain": "Commerce & Finance",
+      "difficulty": "Advanced",
+      "estimatedHours": 28,
+      "targetRoles": ["Financial Risk Specialists", "Financial Analysts"],
+      "requiredSkills": ["credit risk analysis", "market risk", "basel iii", "econometrics", "financial modeling"],
+      "summary": "Build a probability-of-default (PD) / loss-given-default (LGD) credit scorecard and run Basel III capital adequacy stress scenarios.",
+      "deliverables": [
+        "PD/LGD credit risk workbook with macroeconomic stress shocks",
+        "Value-at-Risk (VaR) backtesting summary",
+        "Risk committee memo detailing capital buffer recommendations"
+      ],
+      "portfolioImpact": "Proves quantitative risk modeling and banking regulatory fluency."
+    },
+    {
+      "id": "proj-fin-04",
+      "title": "Corporate FP&A Rolling Forecast & Budget Dashboard",
+      "domain": "Commerce & Finance",
+      "difficulty": "Beginner",
+      "estimatedHours": 16,
+      "targetRoles": ["Financial Analysts", "Management Analysts"],
+      "requiredSkills": ["financial planning and analysis", "p&l management", "financial modeling", "working capital management"],
+      "summary": "Create a 12-month rolling FP&A forecast with budget-vs-actual variance bridge (price/volume/mix) and working capital KPIs.",
+      "deliverables": [
+        "Monthly P&L budget-vs-actual variance bridge",
+        "Working capital (DSO, DPO, DIO) cash conversion tracker",
+        "Executive CFO summary slide"
+      ],
+      "portfolioImpact": "Highlights practical corporate FP&A and commercial decision-support skills."
+    },
+    {
+      "id": "proj-mgmt-01",
+      "title": "Market Entry & Competitive Strategy Deck",
+      "domain": "Management & Strategy",
+      "difficulty": "Intermediate",
+      "estimatedHours": 20,
+      "targetRoles": ["Management Analysts", "Marketing Managers", "Product Manager"],
+      "requiredSkills": ["management consulting", "corporate strategy", "market entry strategy", "financial due diligence"],
+      "summary": "Produce a MECE-structured market entry case study sizing TAM/SAM/SOM, competitor unit economics, and 3-year P&L impact.",
+      "deliverables": [
+        "TAM/SAM/SOM sizing model with bottom-up assumptions",
+        "Competitive positioning matrix and moat assessment",
+        "10-slide board-ready strategy recommendation deck"
+      ],
+      "portfolioImpact": "Demonstrates structured consulting problem-solving and executive storytelling."
+    },
+    {
+      "id": "proj-mgmt-02",
+      "title": "Go-to-Market & Performance Marketing Attribution Plan",
+      "domain": "Management & Marketing",
+      "difficulty": "Beginner",
+      "estimatedHours": 16,
+      "targetRoles": ["Marketing Managers", "Product Manager"],
+      "requiredSkills": ["go to market", "performance marketing", "brand management", "product marketing"],
+      "summary": "Design a multi-channel GTM launch plan with ICP positioning, CAC/LTV funnel math, and paid/organic attribution KPIs.",
+      "deliverables": [
+        "ICP messaging matrix and launch channel mix",
+        "CAC, payback period, and ROAS budget allocation model",
+        "90-day GTM execution and experiment roadmap"
+      ],
+      "portfolioImpact": "Shows data-driven brand positioning and measurable growth execution."
+    },
+    {
+      "id": "proj-mgmt-03",
+      "title": "S&OP Demand Forecasting & Inventory Optimization Model",
+      "domain": "Management & Operations",
+      "difficulty": "Intermediate",
+      "estimatedHours": 22,
+      "targetRoles": ["Supply Chain Manager", "Operations Manager"],
+      "requiredSkills": ["supply chain management", "demand planning", "sales and operations planning", "lean six sigma"],
+      "summary": "Build an S&OP demand-supply balancing model with safety stock sizing, reorder points, and service-level vs. working capital trade-offs.",
+      "deliverables": [
+        "SKU-level demand forecast accuracy (MAPE) and safety stock calculator",
+        "Monthly S&OP capacity vs. demand reconciliation",
+        "Lean Six Sigma bottleneck reduction action plan"
+      ],
+      "portfolioImpact": "Proves hands-on capability in supply chain planning and inventory optimization."
+    },
+    {
+      "id": "proj-mgmt-04",
+      "title": "HR Workforce Analytics & Compensation Benchmarking Study",
+      "domain": "Management & HR",
+      "difficulty": "Beginner",
+      "estimatedHours": 15,
+      "targetRoles": ["Human Resources Managers"],
+      "requiredSkills": ["human resource management", "talent acquisition", "hris", "compensation and benefits"],
+      "summary": "Analyze attrition drivers, hiring funnel velocity, and pay-band equity using HRIS export data to propose retention interventions.",
+      "deliverables": [
+        "Hiring funnel conversion and time-to-fill benchmark report",
+        "Salary band compa-ratio and internal equity audit",
+        "Retention and L&D intervention roadmap"
+      ],
+      "portfolioImpact": "Demonstrates strategic people analytics and modern HRIS leadership."
+    },
+    {
+      "id": "proj-mech-01",
+      "title": "ANSYS FEA Structural Bracket Optimization with GD&T Drawings",
+      "domain": "Mechanical Engineering",
+      "difficulty": "Intermediate",
+      "estimatedHours": 24,
+      "targetRoles": ["Mechanical Engineer", "Mechanical Design Engineer", "Aerospace Engineer"],
+      "requiredSkills": ["solidworks", "ansys", "finite element analysis", "gd&t"],
+      "summary": "Model a load-bearing aerospace/automotive bracket in SolidWorks, run ANSYS static structural FEA, and issue ASME Y14.5 GD&T drawings.",
+      "deliverables": [
+        "Parametric CAD assembly and mesh convergence study",
+        "Von Mises stress, safety factor, and mass-reduction comparison",
+        "Manufacturing drawing package with GD&T datum callouts"
+      ],
+      "portfolioImpact": "Showcases end-to-end CAD-to-FEA simulation and manufacturing drawing discipline."
+    },
+    {
+      "id": "proj-mech-02",
+      "title": "CFD Thermal & Airflow Analysis Report",
+      "domain": "Mechanical Engineering",
+      "difficulty": "Advanced",
+      "estimatedHours": 28,
+      "targetRoles": ["Mechanical Engineer", "Mechanical Design Engineer", "Aerospace Systems Engineer"],
+      "requiredSkills": ["computational fluid dynamics", "thermodynamics", "ansys", "aerodynamics"],
+      "summary": "Simulate conjugate heat transfer and airflow pressure drop across a heat sink / duct geometry using ANSYS Fluent.",
+      "deliverables": [
+        "Boundary-layer mesh setup and y+ verification",
+        "Velocity, pressure, and thermal contour plots across operating points",
+        "Design optimization memo quantifying thermal resistance improvement"
+      ],
+      "portfolioImpact": "Demonstrates rigorous CFD thermal modeling skills for automotive, HVAC, and aerospace roles."
+    },
+    {
+      "id": "proj-mech-03",
+      "title": "DFMA + FMEA Manufacturing Readiness Package",
+      "domain": "Mechanical Engineering",
+      "difficulty": "Beginner",
+      "estimatedHours": 16,
+      "targetRoles": ["Mechanical Engineer", "Manufacturing Engineer", "Industrial Engineer"],
+      "requiredSkills": ["fmea", "failure mode and effects analysis", "gd&t", "additive manufacturing", "kaizen"],
+      "summary": "Conduct a Design for Manufacturing & Assembly (DFMA) teardown and complete a DFMEA/PFMEA risk priority matrix.",
+      "deliverables": [
+        "DFMEA/PFMEA spreadsheet with RPN scoring and mitigation actions",
+        "Tolerance stack-up and part-count consolidation proposal",
+        "Quality control plan for pilot production"
+      ],
+      "portfolioImpact": "Proves practical reliability engineering and manufacturing cost-reduction thinking."
+    },
+    {
+      "id": "proj-civ-01",
+      "title": "Reinforced Concrete Multi-Story Frame Analysis (ETABS / STAAD)",
+      "domain": "Civil Engineering",
+      "difficulty": "Intermediate",
+      "estimatedHours": 26,
+      "targetRoles": ["Civil Engineer", "Structural Design Engineer"],
+      "requiredSkills": ["structural analysis", "reinforced concrete design", "etabs", "staad pro", "earthquake engineering"],
+      "summary": "Model a G+5 reinforced concrete building under dead, live, wind, and seismic load combinations and verify member reinforcement.",
+      "deliverables": [
+        "ETABS / STAAD structural model with seismic load combinations",
+        "Shear force, bending moment, and story drift compliance checks",
+        "Beam/column reinforcement detailing schedule"
+      ],
+      "portfolioImpact": "Core structural engineering portfolio piece demonstrating code-compliant RCC design."
+    },
+    {
+      "id": "proj-civ-02",
+      "title": "Revit BIM 3D Model + Quantity Takeoff (BOQ)",
+      "domain": "Civil Engineering",
+      "difficulty": "Beginner",
+      "estimatedHours": 20,
+      "targetRoles": ["Civil Engineer", "Structural Design Engineer", "Architects"],
+      "requiredSkills": ["revit", "building information modeling", "quantity surveying", "bill of quantities", "autocad"],
+      "summary": "Build a coordinated Revit architectural-structural BIM model and extract an automated Bill of Quantities (BOQ) for concrete and steel.",
+      "deliverables": [
+        "Revit LOD 300 model with clash-free structural grid",
+        "Automated material quantity takeoff and BOQ cost estimate",
+        "Sheet set with plans, sections, and schedules"
+      ],
+      "portfolioImpact": "Bridges modern BIM modeling with commercial quantity surveying."
+    },
+    {
+      "id": "proj-civ-03",
+      "title": "Primavera P6 Construction Schedule & Stormwater Study",
+      "domain": "Civil Engineering",
+      "difficulty": "Advanced",
+      "estimatedHours": 24,
+      "targetRoles": ["Civil Engineer", "Structural Design Engineer", "Environmental Engineer"],
+      "requiredSkills": ["primavera p6", "civil 3d", "structural analysis", "wastewater treatment"],
+      "summary": "Develop a resource-loaded Primavera P6 critical-path schedule alongside a site grading and stormwater runoff drainage plan.",
+      "deliverables": [
+        "Critical Path Method (CPM) baseline schedule and S-curve",
+        "Stormwater peak runoff and culvert sizing calculations",
+        "Risk register for weather and procurement delays"
+      ],
+      "portfolioImpact": "Demonstrates infrastructure project controls and civil hydrology competence."
+    },
+    {
+      "id": "proj-eee-01",
+      "title": "ETAP Load Flow & Relay Protection Coordination Study",
+      "domain": "Electrical Engineering",
+      "difficulty": "Intermediate",
+      "estimatedHours": 22,
+      "targetRoles": ["Electrical Engineer", "Electrical Design Engineer", "Power Systems Engineer"],
+      "requiredSkills": ["power system analysis", "power system protection", "etap", "high voltage engineering"],
+      "summary": "Simulate a multi-bus industrial distribution network in ETAP for load flow, short-circuit fault levels, and time-current relay coordination.",
+      "deliverables": [
+        "Single-line diagram and load-flow voltage profile",
+        "Short-circuit fault study and breaker interrupting rating check",
+        "TCC relay coordination curves and protection settings table"
+      ],
+      "portfolioImpact": "Industry-standard power systems deliverable for grid, utility, and EPC engineering roles."
+    },
+    {
+      "id": "proj-eee-02",
+      "title": "Verilog / SystemVerilog RTL + UVM Verification Testbench",
+      "domain": "Electronics & VLSI",
+      "difficulty": "Advanced",
+      "estimatedHours": 32,
+      "targetRoles": ["Electronics and Communication Engineer", "Electronics & VLSI Engineer", "Embedded Systems Engineer"],
+      "requiredSkills": ["verilog", "systemverilog", "uvm verification", "vlsi physical design", "rtl design"],
+      "summary": "Design a pipelined AXI4-Lite peripheral in Verilog and verify it with a constrained-random SystemVerilog/UVM scoreboard and coverage suite.",
+      "deliverables": [
+        "Synthesizable Verilog RTL and timing constraints",
+        "UVM agent, sequence, scoreboard, and functional coverage report",
+        "Waveform debug log and synthesis area/timing summary"
+      ],
+      "portfolioImpact": "Directly mirrors semiconductor RTL design and verification interviews."
+    },
+    {
+      "id": "proj-chem-01",
+      "title": "Aspen Plus Distillation Flowsheet & HAZOP Study",
+      "domain": "Chemical Engineering",
+      "difficulty": "Intermediate",
+      "estimatedHours": 24,
+      "targetRoles": ["Chemical Engineer", "Chemical Process Engineer"],
+      "requiredSkills": ["aspen plus", "mass transfer operations", "hazop", "process flow diagram", "gmp compliance"],
+      "summary": "Simulate a binary/multicomponent distillation column in Aspen Plus, draw the PFD/P&ID, and conduct a node-based HAZOP safety review.",
+      "deliverables": [
+        "Aspen Plus mass/energy balance and tray optimization report",
+        "Annotated Process Flow Diagram (PFD) and P&ID",
+        "HAZOP worksheet with deviations, safeguards, and SIL actions"
+      ],
+      "portfolioImpact": "Demonstrates end-to-end chemical process simulation and process safety engineering."
+    },
+    {
+      "id": "proj-art-01",
+      "title": "Complete Brand Identity & Typography System",
+      "domain": "Arts, Design & Media",
+      "difficulty": "Beginner",
+      "estimatedHours": 18,
+      "targetRoles": ["Graphic Designers", "Product Engineer"],
+      "requiredSkills": ["graphic design", "typography", "branding", "digital illustration", "figma"],
+      "summary": "Create a cohesive brand identity system including logo grid, custom type hierarchy, color tokens, and social/packaging mockups.",
+      "deliverables": [
+        "Logo construction grid and clear-space specification",
+        "Typography scale, WCAG-checked color palette, and brand book PDF",
+        "Responsive social and print application mockups"
+      ],
+      "portfolioImpact": "Establishes strong visual craft, typographic hierarchy, and brand systems thinking."
+    },
+    {
+      "id": "proj-art-02",
+      "title": "60-Second Short Film Edit, Color Grade & Motion Package",
+      "domain": "Arts, Design & Media",
+      "difficulty": "Intermediate",
+      "estimatedHours": 22,
+      "targetRoles": ["Film and Video Editors", "Special Effects Artists and Animators"],
+      "requiredSkills": ["video editing", "color grading", "davinci resolve", "visual effects", "sound design"],
+      "summary": "Assemble a 60-second narrative/commercial cut in DaVinci Resolve with node-based color grading, title motion graphics, and LUFS-normalized audio.",
+      "deliverables": [
+        "Timeline edit with J/L cuts, pacing rhythm, and sound effects",
+        "DaVinci Resolve node-tree color grade (Rec.709 LUT + shot matching)",
+        "Master export + before/after color grading breakdown reel"
+      ],
+      "portfolioImpact": "Showcases professional post-production, colorist, and motion finishing standards."
+    },
+    {
+      "id": "proj-law-01",
+      "title": "Commercial SaaS Contract Redline & IP Compliance Memo",
+      "domain": "Law & Legal",
+      "difficulty": "Intermediate",
+      "estimatedHours": 18,
+      "targetRoles": ["Lawyers"],
+      "requiredSkills": ["corporate law", "intellectual property law", "contract management", "litigation"],
+      "summary": "Review and redline a Master Services Agreement (MSA) covering IP ownership, limitation of liability, indemnification, and data privacy clauses.",
+      "deliverables": [
+        "Annotated MSA redline with fallback negotiation positions",
+        "IP assignment and open-source licensing risk checklist",
+        "2-page executive legal risk memo for business stakeholders"
+      ],
+      "portfolioImpact": "Demonstrates practical commercial contracting and IP risk analysis for corporate legal teams."
     }
   ]
 }

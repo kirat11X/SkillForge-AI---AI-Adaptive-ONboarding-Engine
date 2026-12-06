@@ -86,7 +86,7 @@ def _assert_interview_prep_shape(prep: dict) -> None:
 
 def test_projects_catalog_and_recommender() -> None:
     projects = load_projects()
-    assert 30 <= len(projects) <= 40
+    assert len(projects) >= 60
 
     domains = {p.get("domain") for p in projects}
     assert {

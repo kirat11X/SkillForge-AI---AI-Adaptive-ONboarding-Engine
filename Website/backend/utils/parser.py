@@ -327,6 +327,155 @@ _SKILL_QUESTION_BANK: dict[str, tuple[str, str]] = {
         "Explain how TLS handshake authentication works and how defense-in-depth limits lateral movement after a perimeter breach.",
         "Cover certificate verification, mutual TLS, and least-privilege network segmentation.",
     ),
+    # Accountancy & Tax
+    "ifrs": (
+        "How does IFRS 15 (five-step revenue recognition) differ from cash-basis recognition, and how do you handle variable consideration?",
+        "Walk through performance obligations, transaction price allocation, and contract asset/liability disclosures.",
+    ),
+    "ind as": (
+        "Explain key differences between Ind AS 116 (Leases) and legacy operating lease accounting on the balance sheet and EBITDA.",
+        "Highlight Right-of-Use (ROU) asset recognition, lease liability discounting, and depreciation + interest split.",
+    ),
+    "statutory audit": (
+        "How do you determine materiality thresholds during a statutory audit, and how do you design substantive vs. control tests?",
+        "Connect benchmark selection (PBT/revenue) to risk of material misstatement and sampling evidence.",
+    ),
+    "internal audit": (
+        "How do you build a Risk and Control Matrix (RCM) for Procure-to-Pay and test control operating effectiveness?",
+        "Discuss three-way match controls, segregation of duties, and exception root-cause remediation.",
+    ),
+    "gst compliance": (
+        "How do you reconcile GSTR-2B against the purchase register to safeguard Input Tax Credit (ITC) eligibility?",
+        "Explain supplier non-filing mismatches, blocked credits under Section 17(5), and monthly return adjustments.",
+    ),
+    "general ledger": (
+        "Walk through your month-end close checklist for general ledger reconciliations, accruals, and intercompany eliminations.",
+        "Emphasize cut-off testing, suspense account clearing, and variance thresholds.",
+    ),
+    "financial accounting": (
+        "How do changes in working capital (AR, inventory, AP) flow across the Income Statement, Balance Sheet, and Cash Flow Statement?",
+        "Trace a concrete transaction end-to-end and explain accrual vs. cash timing differences.",
+    ),
+    # Commerce & Finance
+    "financial modeling": (
+        "How do you structure a 3-statement financial model so the Balance Sheet always balances, and how do you model circular debt/interest?",
+        "Discuss cash sweep mechanics, revolver plug logic, and sensitivity toggles.",
+    ),
+    "discounted cash flow": (
+        "How do you calculate Unlevered Free Cash Flow (UFCF) and WACC, and when do you prefer exit multiple vs. perpetuity growth for terminal value?",
+        "Show the UFCF bridge from EBIT and explain why WACC matches enterprise-level cash flows.",
+    ),
+    "company valuation": (
+        "Compare DCF, Trading Comparables, and Precedent Transactions: why do precedent transactions typically yield the highest valuation?",
+        "Explain control premiums, synergy expectations, and market-cycle timing.",
+    ),
+    "credit risk analysis": (
+        "How do you evaluate a corporate borrower's Probability of Default (PD) and Debt Service Coverage Ratio (DSCR) under stress scenarios?",
+        "Cover leverage ratios, interest coverage, cash-flow volatility, and covenant structure.",
+    ),
+    "financial planning and analysis": (
+        "How do you build a price-volume-mix (PVM) variance bridge to explain why gross margin deviated from budget?",
+        "Separate unit volume effects from pricing realization and input-cost inflation.",
+    ),
+    "mergers and acquisitions": (
+        "Walk through an accretion/dilution analysis for an all-stock vs. cash-and-debt acquisition.",
+        "Compare buyer P/E vs. target P/E, after-tax cost of debt, and synergy break-even.",
+    ),
+    # Management & Operations
+    "management consulting": (
+        "A client's profitability dropped 15% YoY despite flat revenue. How do you structure a MECE diagnostic tree to isolate the root cause?",
+        "Break profit into revenue (price × volume) and cost (fixed vs. variable) before proposing hypotheses.",
+    ),
+    "supply chain management": (
+        "How do you balance safety stock holding costs against stockout risk when supplier lead times become volatile?",
+        "Reference demand variability, service-level z-scores, and dual-sourcing strategies.",
+    ),
+    "go to market": (
+        "How do you define Ideal Customer Profile (ICP), pricing tiers, and channel attribution metrics for a new product launch?",
+        "Tie CAC payback period and LTV:CAC ratio to phased launch milestones.",
+    ),
+    "p&l management": (
+        "Which levers do you pull first when managing a business unit P&L facing rising customer acquisition costs and margin compression?",
+        "Balance gross-margin mix, fixed-cost operating leverage, and retention ROI.",
+    ),
+    "brand management": (
+        "How do you measure brand equity lift alongside short-term performance marketing ROAS without cannibalizing margin?",
+        "Discuss aided/unaided recall, branded search share, and cohort LTV.",
+    ),
+    "human resource management": (
+        "How do you diagnose high first-year attrition using HRIS cohort data and design targeted retention interventions?",
+        "Connect onboarding velocity, manager span of control, and compa-ratio equity.",
+    ),
+    # Core Engineering
+    "finite element analysis": (
+        "How do you verify mesh convergence in FEA, and how do you distinguish real stress concentrations from artificial singularities?",
+        "Discuss element order, boundary-condition realism, and mesh refinement near fillets vs. sharp corners.",
+    ),
+    "ansys": (
+        "Walk through setting up a static structural or thermal-fluid simulation in ANSYS, including contact definitions and boundary conditions.",
+        "Cover bonded vs. frictional contacts, mesh quality metrics (skewness/orthogonality), and experimental validation.",
+    ),
+    "solidworks": (
+        "How do you structure parametric assemblies and ASME Y14.5 GD&T callouts in SolidWorks for Design for Manufacturability (DFM)?",
+        "Mention datum reference frames, tolerance stack-up, and robust mate hierarchies.",
+    ),
+    "thermodynamics": (
+        "Explain how irreversibility and entropy generation limit real Rankine or Brayton cycle efficiency compared to Carnot.",
+        "Connect turbine/compressor isentropic efficiency and heat-exchanger pinch points to cycle output.",
+    ),
+    "structural analysis": (
+        "How do you distribute lateral seismic or wind loads across a multi-story frame, and what checks govern story drift and P-Delta effects?",
+        "Explain diaphragm rigidity, center-of-mass vs. center-of-rigidity eccentricity, and ductile detailing.",
+    ),
+    "etabs": (
+        "In ETABS, how do you model cracked-section stiffness modifiers and verify base-shear scaling against response spectrum analysis?",
+        "Reference ACI/IS code modifiers for beams/columns and modal mass participation (>90%).",
+    ),
+    "revit": (
+        "How do you manage BIM Level of Development (LOD), shared coordinates, and clash detection across architectural and structural Revit models?",
+        "Discuss worksets, linked-model origin alignment, and Navisworks/BIM 360 clash workflows.",
+    ),
+    "power system analysis": (
+        "Compare Newton-Raphson and Fast-Decoupled load flow methods, and explain how short-circuit MVA informs switchgear sizing.",
+        "Cover bus impedance matrices, symmetrical vs. asymmetrical faults, and X/R ratio impact.",
+    ),
+    "verilog": (
+        "Explain the difference between blocking (=) and non-blocking (<=) assignments in Verilog, and how improper usage causes simulation-synthesis mismatches.",
+        "Tie combinational always blocks to = and sequential edge-triggered flip-flops to <=.",
+    ),
+    "systemverilog": (
+        "How do constrained-random stimulus, functional coverage, and UVM scoreboards work together to close RTL verification?",
+        "Describe covergroups, assertions (SVA), and self-checking reference models.",
+    ),
+    "aspen plus": (
+        "How do you select the right thermodynamic property method (e.g., Peng-Robinson vs. NRTL) when simulating distillation in Aspen Plus?",
+        "Contrast non-polar hydrocarbon systems against polar/azeotropic mixtures and experimental VLE validation.",
+    ),
+    # Arts, Design, Media & Architecture
+    "graphic design": (
+        "How do you establish visual hierarchy, grid rhythm, and WCAG contrast compliance across a multi-channel brand system?",
+        "Discuss typographic scale, negative space, color tokens, and print vs. digital export specs.",
+    ),
+    "video editing": (
+        "How do you use J-cuts, L-cuts, pacing, and proxy workflows to maintain narrative flow on high-resolution multi-cam timelines?",
+        "Cover assembly-to-fine-cut workflow, audio-first transitions, and frame-rate consistency.",
+    ),
+    "color grading": (
+        "Explain the difference between color correction and creative color grading, and how you balance skin tones using waveform/vectorscope.",
+        "Reference Rec.709 / Log color spaces, node order (exposure -> balance -> look), and shot matching.",
+    ),
+    "davinci resolve": (
+        "How do you structure a serial + parallel node tree in DaVinci Resolve so exposure/LUT adjustments stay non-destructive?",
+        "Discuss color-managed pipelines, qualifier isolation, and power windows.",
+    ),
+    "3d animation": (
+        "Explain how the 12 principles of animation (especially squash/stretch, anticipation, and arcs) translate into graph-editor spline curves.",
+        "Discuss blocking in stepped mode vs. polishing tangents and weight transfer.",
+    ),
+    "architectural design": (
+        "How do you balance passive solar orientation, spatial circulation, and local zoning/FAR constraints in early-stage concept design?",
+        "Connect site climate analysis, massing studies, and BIM documentation.",
+    ),
 }
 
 _ROLE_FALLBACK_SKILLS: dict[str, list[str]] = {
@@ -339,6 +488,27 @@ _ROLE_FALLBACK_SKILLS: dict[str, list[str]] = {
     "devops": ["docker", "kubernetes", "ci/cd", "aws"],
     "cloud": ["aws", "docker", "kubernetes", "linux"],
     "security": ["network security", "linux", "rest api", "python"],
+    "accountant": ["financial accounting", "ifrs", "statutory audit", "gst compliance"],
+    "auditor": ["statutory audit", "internal audit", "financial accounting", "ifrs"],
+    "financial": ["financial modeling", "discounted cash flow", "company valuation", "financial accounting"],
+    "investment": ["company valuation", "discounted cash flow", "mergers and acquisitions", "financial modeling"],
+    "risk": ["credit risk analysis", "financial modeling", "statistics", "ifrs"],
+    "management": ["management consulting", "p&l management", "supply chain management", "go to market"],
+    "marketing": ["brand management", "go to market", "p&l management", "management consulting"],
+    "human resources": ["human resource management", "p&l management", "management consulting", "statistics"],
+    "supply chain": ["supply chain management", "p&l management", "management consulting", "statistics"],
+    "mechanical": ["solidworks", "ansys", "finite element analysis", "thermodynamics"],
+    "aerospace": ["ansys", "finite element analysis", "thermodynamics", "solidworks"],
+    "civil": ["structural analysis", "etabs", "revit", "finite element analysis"],
+    "structural": ["structural analysis", "etabs", "revit", "finite element analysis"],
+    "electrical": ["power system analysis", "verilog", "systemverilog", "python"],
+    "vlsi": ["verilog", "systemverilog", "power system analysis", "python"],
+    "chemical": ["aspen plus", "thermodynamics", "statistics", "python"],
+    "architect": ["architectural design", "revit", "structural analysis", "graphic design"],
+    "graphic": ["graphic design", "video editing", "3d animation", "architectural design"],
+    "video": ["video editing", "color grading", "davinci resolve", "3d animation"],
+    "animator": ["3d animation", "video editing", "color grading", "graphic design"],
+    "lawyer": ["management consulting", "statutory audit", "ifrs", "p&l management"],
 }
 
 
@@ -560,12 +730,12 @@ class InterviewPrepGenerator:
                 q_text, tip_text = _SKILL_QUESTION_BANK[sk_lower]
             else:
                 q_text = (
-                    f"Explain the core architecture and common failure modes when using {skill_name} "
-                    f"in a production {effective_role} workflow, and walk through a concrete trade-off you would make."
+                    f"Walk through how you apply {skill_name} in a real-world {effective_role} deliverable, "
+                    "including key standards or constraints and a concrete trade-off you managed."
                 )
                 tip_text = (
-                    f"Structure your answer around a real use case: define requirements, explain how {skill_name} "
-                    "solves the bottleneck, and mention testing/observability."
+                    f"Structure your answer with Situation, Task, Action, and measurable Result: "
+                    f"explain why {skill_name} mattered, how you validated quality, and the final outcome."
                 )
             return {
                 "question": q_text,

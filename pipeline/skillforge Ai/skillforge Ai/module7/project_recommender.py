@@ -151,10 +151,12 @@ class ProjectRecommender:
                 "deliverables": [str(d) for d in (proj.get("deliverables") or [])],
                 "portfolioImpact": str(proj.get("portfolioImpact", "")),
             }
-            scored.append((total_score, -est_hours, proj_id, formatted))
+            scored.append((total_score, -est_hours, proj_id, formatted, role_score > 0 or len(matched_gap) > 0))
 
-        scored.sort(key=lambda item: (-item[0], -item[1], item[2]))
-        return [item[3] for item in scored[:limit]]
+        relevant = [item for item in scored if item[4]]
+        pool = relevant if relevant else scored
+        pool.sort(key=lambda item: (-item[0], -item[1], item[2]))
+        return [item[3] for item in pool[:limit]]
 
 
 def recommend_projects(
