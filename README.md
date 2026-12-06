@@ -3,10 +3,56 @@ SkillForge AI is an explainable career development and onboarding engine that co
 
 > From resume parsing or quick student onboarding to career pathway generation, weekly schedules, portfolio projects, and interview prep — fully explainable, modular, and adaptive.
 
+## Contents
+
+- [Demos and presentation](#submission-links-unsaidtalks-hackathon)
+- [What SkillForge delivers](#problem-statement-coverage-matrix)
+- [Models and tools](#ai-models-algorithms--third-party-tools-disclosure)
+- [Quick setup](#quick-setup-local-docker-ghcr--vercel-demo)
+- [How the pipeline works](#end-to-end-pipeline)
+- [Architecture](#architecture)
+- [Pipeline modules](#module-breakdown--ood-architecture)
+- [Run the full pipeline](#run-the-full-pipeline)
+- [Web application and API](#website--web-interface)
+- [Evaluation and design](#evaluation)
+- [Implementation status and limitations](#current-implementation-status)
+
+## At a glance
+
+SkillForge turns a resume (or a student profile) and an optional job description into an explainable, time-aware development plan. The same analysis can be explored in the web app, run locally through the Python pipeline, or tried immediately in the offline demo.
+
+```mermaid
+flowchart LR
+    A[Resume or student profile] --> B[Skill extraction]
+    C[Job description] --> D[Requirement extraction]
+    B --> E[Skill scoring and role matching]
+    D --> F[Requirement weighting]
+    E --> G[Gap analysis]
+    F --> G
+    G --> H[Prerequisite-aware skill graph]
+    H --> I[Study-budget optimization]
+    I --> J[Resources and portfolio projects]
+    J --> K[Explainable roadmap and weekly plan]
+```
+
 ## Submission Links (UnsaidTalks Hackathon)
 - **Live Interactive Demo (Vercel):** [https://skill-forge-ai-ai-adaptive-o-nboard.vercel.app/?demo=sample-gto-intern](https://skill-forge-ai-ai-adaptive-o-nboard.vercel.app/?demo=sample-gto-intern)
 - **Working Demo Video:** https://youtu.be/0GO4L-vKT48
-- **Presentation (PPTX):** [SkillForge_AI_Presentation.pptx](`docs/SkillForge_AI_Presentation.pptx`)
+- **Presentation (PPTX):** [SkillForge_AI_Presentation.pptx](docs/SkillForge_AI_Presentation.pptx)
+
+### Demo recordings
+
+The repository's demo assets are preserved as-is. Select a recording to view it on GitHub:
+
+| Recording | Demo |
+| --- | --- |
+| SkillForge product walkthrough | [skillforgeAI.mp4](demo/skillforgeAI.mp4) |
+| Mining to mining operations | [reel_01_mining_to_mining_ops.mp4](demo/reel_01_mining_to_mining_ops.mp4) |
+| Mining to civil infrastructure | [reel_02_mining_to_civil_infra.mp4](demo/reel_02_mining_to_civil_infra.mp4) |
+| Mining to supply chain | [reel_03_mining_to_supply_chain.mp4](demo/reel_03_mining_to_supply_chain.mp4) |
+| Mining to data analytics | [reel_04_mining_to_data_analytics.mp4](demo/reel_04_mining_to_data_analytics.mp4) |
+| Mining to ESG consulting | [reel_05_mining_to_esg_consulting.mp4](demo/reel_05_mining_to_esg_consulting.mp4) |
+| Technical stack deep dive | [reel_06_tech_stack_deep_dive.mp4](demo/reel_06_tech_stack_deep_dive.mp4) |
 
 ## Problem Statement Coverage Matrix
 
